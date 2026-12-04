@@ -1,0 +1,310 @@
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Proyecto en Grupo - Analisis Inicial de Funciones y Tareas</title>
+</head>
+<body class="papel" style="background-color:#F0F0C0;">
+<style>
+table.tabla tbody td { text-align:center;}
+table.tabla tbody td:first-child { text-align:justify}
+</style>
+<div class="bloque" style="font-family:arial;font-size:1.25em;text-align:justify;border:1.5mm solid #508050;margin:0.25em;padding:1em;">
+
+<div class="titulo titulo0" style="margin:5mm;font-size:2.0em;font-weight:bold;color:#4040F0">Control de Finanzas</div>
+<div class="titulo titulo1" style="margin:5mm;font-size:2.0em;font-weight:bold">Proyecto en Grupo (2026-27) - Grupo C</div>
+<div class="titulo titulo2" style="margin:5mm;font-size:1.5em;font-weight:bold">Analisis Inicial de Funciones y Tareas</div>
+
+<br/>
+&nbsp;&nbsp;&nbsp;De los requisitos iniciales planteados para la aplicación de gestión y control financiero personal y compartido, se extraen una serie de funciones básicas a implementar, además de una serie de tareas adicionales de mantenimiento y administración a desarrollar dentro del sistema.
+<br/>
+<br/>
+
+<hr/>
+
+<div class="titulo titulo3" style="margin:0.5em 0;padding:0.5em;font-size:1.0em;font-weight:bold;background-color:#F0C060">Roles / Perfiles:</div>
+<div style="text-align:justify;margin:0em">
+<ul>
+  <li>
+  <strong>Usuario Invitado (guest): </strong>Cualquier usuario que navega por las partes públicas del portal sin necesidad de estar registrado o validado en la aplicación. Puede consultar la portada, visualizar consejos de educación financiera y utilizar la calculadora/simulador público de presupuestos.
+  </li>
+  <li>
+  <strong>Usuario Registrado (normal): </strong>Pensado para los usuarios que desean gestionar sus finanzas personales: registro de ingresos y gastos, carga/escaneo de recibos digitales, definición de presupuestos por categoría, seguimiento de metas de ahorro, consulta de flujo de caja y gestión de sus avisos, alertas y perfil.
+  </li>
+  <li>
+  <strong>Gestor de Grupo / Familia (gestor): </strong>Pensado para usuarios que crean espacios de finanzas compartidas (familias, pisos compartidos o equipos de trabajo). Además de sus funciones personales, pueden invitar miembros a su grupo, asignar permisos de lectura o edición dentro del grupo y establecer presupuestos y metas conjuntas.
+  </li>
+  <li>
+  <strong>Administrador del Portal (admin): </strong>Pensado para aquellos usuarios que realizan las tareas de mantenimiento de los datos del sistema: revisión y validación de nuevos usuarios, gestión global de categorías y etiquetas, supervisión de reportes y atención/resolución de avisos, consultas e incidencias enviadas por los usuarios.
+  </li>
+  <li>
+  <strong>Administrador del Sistema (sysadmin): </strong>Pensado para los programadores de la aplicación y administradores generales del sistema. Tendrá acceso a todas las funciones de la aplicación sin restricciones, gestión completa del sistema RBAC de roles y permisos, configuración de parámetros globales, consulta/limpieza de registros (LOG) y copias de seguridad o restauración.
+  </li>
+</ul>
+</div>
+
+<hr/>
+
+<div class="titulo titulo3" style="margin:0.5em 0;padding:0.5em;font-size:1.0em;font-weight:bold;background-color:#60B0D0">Funcionalidades de Gestión Interna (Backend / Privado):</div>
+<div style="text-align:justify;margin:0em">
+
+<table class="tabla" border="1" style="background-color:#C0E0F0;border:4px ridge #70D0F0;border-collapse:collapse;font-size:1.0em;">
+<thead style="background-color:#60B0D0">
+<tr>
+<th style="width:73em;padding-left:2.5em;">Páginas y Partes Privadas</th>
+<th style="width:4em;">G1<br/>(C1)</th>
+<th style="width:4em;">G2<br/>(C2)</th>
+<th style="width:4em;">G3<br/>(C3)</th>
+<th style="width:4em;">G4<br/>(C4)</th>
+</tr>
+</thead>
+<tbody>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Usuarios y Control de Acceso.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Lista fija de clases de Perfiles o Roles.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Asignación de Roles a los usuarios (sistema RBAC de Yii2).</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Revisión del registro de nuevos usuarios y control de intentos fallidos / bloqueos.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Mantenimiento de Grupos Compartidos y asignación de permisos por integrante.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Motor de Cálculo Financiero y Disparador de Alertas (Backend Core).</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Cálculo automático de saldos, balances y flujo de caja en tiempo real.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Comprobación automática de umbrales de gasto y generación de alertas de presupuesto.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Categorías Financieras.</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Relación jerárquica con categoría padre (ej. Alimentación &rarr; Supermercado).</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Proceso de unificación de categorías duplicadas.</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Presupuestos por Categoría.</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Definición de límites de gasto por periodo (mensual, semanal, anual) y porcentaje de aviso.</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Vinculación de presupuestos individuales o compartidos por grupo.</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Transacciones (Ingresos y Gastos).</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Registro detallado de movimientos con filtros por fecha, cuenta, categoría y grupo.</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Páginas: Mantenimiento y Escaneo/Carga de Recibos (imágenes/comprobantes digitales).</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Cuentas / Carteras.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Gestión de métodos y cuentas de origen (Efectivo, Cuenta Bancaria, Tarjeta, Ahorro).</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Etiquetas Temáticas de Gasto.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Proceso de unificación de etiquetas y asignación múltiple a transacciones.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Consejos / Artículos de Educación Financiera.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Gestión de publicaciones visibles en el portal público para usuarios invitados.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Metas y Objetivos de Ahorro.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+<tr><td style="padding-left:4em;">Lista fija de estados de meta (En progreso, Completada, Cancelada, Vencida).</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+<tr><td style="padding-left:4em;">Registro de aportaciones periódicas y cálculo de progreso hacia el objetivo.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Vencimientos y Pagos Próximos.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+<tr><td style="padding-left:4em;">Programación de fechas límite de pago y disparo de alertas de vencimiento.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Reportes Automáticos e Informes Financieros.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+<tr><td style="padding-left:4em;">Generación y exportación de resúmenes mensuales/anuales de rendimiento y flujo de caja.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Avisos / Alertas / Incidencias.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+<tr><td style="padding-left:4em;">Lista fija de clases de Aviso (Vencimiento, Límite Presupuesto, Meta, Incidencia, Consulta).</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+<tr><td style="padding-left:4em;">Procesos de limpieza automática de notificaciones antiguas ya leídas.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Registros (LOG) del Sistema.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Lista fija de clases de mensajes de Log (Error, Aviso, Información, Seguridad) y limpieza.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Páginas: Mantenimiento de Configuraciones y Copias de Seguridad.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parámetros globales (paginación, intentos de acceso, días de retención) y respaldo BD.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+</tbody>
+</table>
+</div>
+
+<hr/>
+
+<div class="titulo titulo3" style="margin:0.5em 0;padding:0.5em;font-size:1.0em;font-weight:bold;background-color:#60C060">Funcionalidades del Portal Web (Frontend / Público y Área de Usuario):</div>
+<div style="text-align:justify;margin:0em">
+
+<table class="tabla" border="1" style="background-color:#C0F0B0;border:4px ridge #70F070;border-collapse:collapse;font-size:1.0em;">
+<thead style="background-color:#60C060">
+<tr>
+<th style="width:73em;padding-left:2.5em;">Páginas y Partes Públicas / Portal</th>
+<th style="width:4em;">W1<br/>(C1)</th>
+<th style="width:4em;">W2<br/>(C2)</th>
+<th style="width:4em;">W3<br/>(C3)</th>
+<th style="width:4em;">W4<br/>(C4)</th>
+</tr>
+</thead>
+<tbody>
+
+<tr><td style="padding-left:2em;">Plantilla Principal:<br/>
+<span style="padding-left:2em;">Composición de la plantilla pública y privada principal del Portal aplicando tema/estilos en Yii2 e integrando las piezas visuales desarrolladas por los distintos subgrupos.</span>
+</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte: Menú Principal y Navegación Adaptativa.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte: Usuario conectado / Acceso / Registro.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Página: Portada Inicial (sin filtro activo - Acceso Invitado).</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte: Presentación del sistema, resumen de funcionalidades y artículos de educación financiera.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte: Acceso rápido a la Calculadora / Simulador Público de Presupuestos.</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Página: Simulador / Calculadora Pública de Presupuestos (Usuarios Invitados).</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte: Formulario interactivo para simular reparto de ingresos/gastos sin necesidad de registro.</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Página: Panel de Flujo de Caja en Tiempo Real (Dashboard Financiero).</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte: Gráficas interactivas de Ingresos vs. Gastos, evolución mensual y distribución por categoría.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&check;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Página: Consulta de Movimientos, Presupuestos y Visor de Recibos.</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte: Buscador simple y avanzado de transacciones con paginación y barras de consumo por presupuesto.</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte: Visor modal/detalle de imágenes de recibos escaneados asociados a cada gasto.</td>
+<td>&nbsp;</td><td>&check;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Página: Seguimiento de Metas de Ahorro y Reportes.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte: Barras visuales de progreso por meta de ahorro y listado descargable de informes periódicos.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Página: Acceso de Usuario (Formulario de Login y Logout).</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Página: Registro de Usuario (Formulario de Alta y confirmación).</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+
+<tr><td style="padding-left:2em;">Página: Gestión de Usuario y Espacios Compartidos.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte: Mi Perfil - Mantenimiento de datos personales, cambio de contraseña y solicitud de baja.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte: Mis Grupos Compartidos - Invitación de integrantes y asignación de permisos de equipo/familia.</td>
+<td>&check;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte o Página: Bandeja de Avisos, Alertas de Vencimiento y Notificaciones (marcar leído/no leído).</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+<tr><td style="padding-left:4em;">Parte o Página: Envío de Consultas / Incidencias a Moderadores o Administradores.</td>
+<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&check;</td>
+</tr>
+
+</tbody>
+</table>
+</div>
+
+<hr/>
+
+<div style="text-align:justify;margin:0em;background-color:#F0F080">
+<hr/>
+
+<div style="padding:0 0.5em;">
+<span style="padding-left:2em;">*** Cada subgrupo del equipo diseñará, implementará y documentará un bloque par de tareas privadas o &quot;Funcionalidades de Gestión Interna&quot; de código &quot;Gx&quot; y tareas públicas o &quot;Funcionalidades del Portal Web&quot; de código &quot;Wx&quot;.</span>
+<br/>
+<span style="padding-left:2em;">*** Combinación de bloques asignada al Equipo C (Control de Finanzas):</span>
+<br/>
+<span style="padding-left:4em;"><strong>C1+CO (Daniela + Inass):</strong> (G1, W1) + Coordinación e integración transversal del Backend.</span><br/>
+<span style="padding-left:4em;"><strong>C2+BD (Mohamed Amine + Ayoub):</strong> (G2, W2) + Diseño y control de la Base de Datos.</span><br/>
+<span style="padding-left:4em;"><strong>C3+DS (Inés + Diego):</strong> (G3, W3) + Diseño Web, Plantilla Principal y Estilos.</span><br/>
+<span style="padding-left:4em;"><strong>C4 (Álvaro + Mohamed Sarsout):</strong> (G4, W4) + Control de Calidad y Pruebas Cruzadas.</span>
+<br/>
+</div>
+
+<hr/>
+</div>
+
+</body>
+</html>

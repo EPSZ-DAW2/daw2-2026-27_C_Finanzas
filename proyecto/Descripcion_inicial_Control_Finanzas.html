@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Grupo C - Requisitos Iniciales - Control de Finanzas</title>
+</head>
+<body class="papel" style="background-color:#F0F0C0;">
+<div class="bloque" style="font-family:arial;font-size:1.25em;text-align:justify;border:1.5mm solid #508050;margin:0.25em;padding:1em;">
+
+<div class="titulo titulo0" style="margin:5mm;font-size:2.0em;font-weight:bold;color:#4040F0">Control de Finanzas</div>
+<div class="titulo titulo1" style="margin:5mm;font-size:2.0em;font-weight:bold">DESARROLLO DE APLICACIONES WEB 2</div>
+<div class="titulo titulo2" style="margin:5mm;font-size:1.5em;font-weight:bold">Requisitos Iniciales - Grupo C (Proyecto_2026-27_C)</div>
+
+<br/>
+<div style="margin-left: 2em;">
+    <strong>Campus Viriato, Zamora, España</strong><br/>
+    <strong>DICIEMBRE DE 2026</strong><br/><br/>
+    <strong>Integrantes:</strong>
+    <ul style="margin-top:0;">
+        <li><strong>C1+CO:</strong> Daniela Alexsandra Burgos Franco &amp; Inass Atmani</li>
+        <li><strong>C2+BD:</strong> Mohamed Amine Abdelmoutakabir &amp; Ayoub Nadi</li>
+        <li><strong>C3+DS:</strong> Inés Otero Amón &amp; Diego Conde Clavero</li>
+        <li><strong>C4+QA:</strong> Álvaro Jarque Marcos &amp; Mohamed Sarsout</li>
+    </ul>
+</div>
+<br/>
+
+<hr/>
+<div class="titulo titulo3" style="margin:5mm;font-size:1.0em;font-weight:bold">Índice</div>
+<div style="text-align:justify;margin:0em">
+<ul>
+    <li>Requisitos Iniciales</li>
+    <li>Requerimientos para el Público en general y Área de Usuario (Frontend - Aspecto Visual)</li>
+    <li>Requerimientos para las partes privadas (Mantenimientos de Backend)</li>
+    <li>Funcionalidades Avanzadas y Automatización Financiera</li>
+    <li>Funcionalidades Colaborativas y Espacios Compartidos</li>
+    <li>Requisitos de Información / Datos
+        <ul>
+            <li>1. Módulo de Usuarios, Perfiles y Grupos Compartidos (C1)</li>
+            <li>2. Módulo Financiero: Categorías, Presupuestos y Transacciones (C2)</li>
+            <li>3. Módulo de Cuentas, Etiquetas y Educación Financiera (C3)</li>
+            <li>4. Módulo de Metas de Ahorro, Vencimientos y Reportes (C4)</li>
+            <li>5. Módulo de Seguridad, Auditoría (Logs) y Configuración (C1)</li>
+        </ul>
+    </li>
+</ul>
+</div>
+
+<hr/>
+<div class="titulo titulo3" style="margin:5mm;font-size:1.0em;font-weight:bold">Requisitos Iniciales</div>
+
+<br/>
+&nbsp;&nbsp;&nbsp;Se desea diseñar una plataforma web integral para el <strong>Control y Gestión de Finanzas Personales y Compartidas</strong> ("Control de Finanzas").
+<br/>
+<br/>
+&nbsp;&nbsp;&nbsp;La aplicación será un portal web intuitivo, seguro y dinámico donde los usuarios podrán organizar su economía diaria, planificar presupuestos por categoría, registrar ingresos y gastos con soporte de recibos digitales, y realizar un seguimiento visual de su flujo de caja y objetivos de ahorro en tiempo real.
+<br/>
+<br/>
+&nbsp;&nbsp;&nbsp;El sistema permitirá tanto el uso individual como la gestión colaborativa mediante <strong>espacios compartidos con niveles de permisos</strong> (ideales para familias, pisos compartidos o equipos de trabajo), incorporando además un sistema automatizado de alertas de vencimientos, avisos por proximidad a límites de presupuesto y generación de informes periódicos de rendimiento financiero.
+<br/>
+<br/>
+&nbsp;&nbsp;&nbsp;Para los visitantes no registrados, el portal ofrecerá una portada informativa con consejos de educación financiera y una calculadora/simulador público de presupuestos sin necesidad de iniciar sesión.
+<br/>
+
+<hr/>
+<div class="titulo titulo3" style="margin:5mm;font-size:1.0em;font-weight:bold">Requerimientos para el Público en general y Área de Usuario (Frontend - Aspecto Visual)</div>
+<div style="text-align:justify;margin:0em">
+<ul>
+  
+  <li><strong>Portal Público e Invitados (Acceso Libre):</strong> Zona abierta a cualquier visitante sin necesidad de registro.
+    <ul>
+        <li><strong>Portada y Educación Financiera:</strong> Presentación clara de las herramientas de la aplicación junto con un listado de artículos y consejos prácticos de ahorro y economía doméstica.</li>
+        <li><strong>Simulador Público de Presupuestos:</strong> Calculadora interactiva donde cualquier invitado puede introducir unos ingresos estimados y repartir porcentajes por categorías (alimentación, transporte, vivienda, ocio) para visualizar recomendaciones de ahorro al instante.</li>
+    </ul>
+  </li>
+  <br/>
+
+  <li><strong>Panel de Flujo de Caja (Dashboard Financiero en Tiempo Real):</strong> Pantalla principal tras iniciar sesión, diseñada para ofrecer una visión inmediata de la situación económica del usuario o del grupo activo.
+    <ul>
+        <li><strong>Indicadores Clave (KPIs):</strong> Tarjetas visuales con el Saldo Total disponible, Ingresos del mes actual, Gastos acumulados y Balance Neto.</li>
+        <li><strong>Gráficas Interactivas:</strong> Gráficos comparativos de evolución mensual (Ingresos vs. Gastos) y gráficos circulares con el desglose porcentual del gasto por categoría.</li>
+    </ul>
+  </li>
+  <br/>
+  
+  <li><strong>Presupuestos y Registro de Transacciones:</strong> Núcleo operativo diario dividido en vistas claras y filtrables:
+    <ul type="none" style="padding-left:1.25em">
+      <li><strong>1. Registro de Ingresos y Gastos:</strong> Formulario ágil para anotar movimientos indicando importe, fecha, tipo (ingreso/gasto), categoría, cuenta de origen y etiquetas temáticas. Incluye buscador avanzado y listado paginado con iconos distintivos por tipo de operación.</li>
+      
+      <li><strong>2. Escaneo y Carga de Recibos Digitales:</strong> Posibilidad de adjuntar una imagen o comprobante (JPG, PNG, PDF) al registrar un gasto, permitiendo abrir un visor modal del ticket digital desde el detalle de cualquier transacción.</li>
+
+      <li><strong>3. Control de Presupuestos por Categoría:</strong> Vista visual con barras de progreso que indican cuánto dinero se ha consumido respecto al límite fijado en cada categoría (ej. 240 &euro; de 300 &euro; en Alimentación — 80 %), cambiando de color (verde, ámbar, rojo) según la proximidad al tope.</li>
+    </ul>
+  </li>
+  <br/>
+  
+  <li><strong>Metas de Ahorro y Seguimiento de Objetivos:</strong>
+    <ul>
+        <li><strong>Huchas y Objetivos:</strong> Tarjetas visuales por cada meta definida (ej. "Fondo de Emergencia", "Viaje de Verano") con fecha límite, importe objetivo, cantidad acumulada y barra porcentual de avance.</li>
+        <li><strong>Aportaciones Rápidas:</strong> Botón directo para registrar nuevas aportaciones hacia una meta y actualizar su progreso en tiempo real.</li>
+    </ul>
+  </li>
+  <br/>
+
+  <li><strong>Bandeja de Alertas, Vencimientos y Reportes:</strong>
+    <ul>
+        <li><strong>Centro de Notificaciones:</strong> Panel de avisos con contador de mensajes no leídos que alerta sobre facturas próximas a vencer, presupuestos que superan su umbral de aviso o metas cumplidas.</li>
+        <li><strong>Informes y Reportes:</strong> Pantalla de consulta y descarga de resúmenes financieros por periodo (mensual, trimestral o anual).</li>
+    </ul>
+  </li>
+  <br/>
+
+  <li><strong>Mi Perfil y Seguridad de Cuenta:</strong>
+    <ul>
+        <li><strong>Gestión de Datos Personales:</strong> Formularios con validación visual para editar datos de contacto, cambiar contraseña o gestionar preferencias de notificación.</li>
+    </ul>
+  </li>
+  <br/>
+
+</ul>
+</div>
+
+<hr/>
+<div class="titulo titulo3" style="margin:5mm;font-size:1.0em;font-weight:bold">Requerimientos para las partes privadas (Mantenimientos de Backend)</div>
+<div style="text-align:justify;margin:0em">
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;*** En general se tendrán funciones básicas de Alta, Modificación, Baja, Consulta, Búsquedas/Filtrado bajo control de acceso por roles (RBAC).
+<ul>
+  <li><strong>Mantenimiento de Usuarios y Roles (C1):</strong> Gestión completa de cuentas y permisos de acceso.
+    <ul>
+        <li><strong>CRUD y RBAC:</strong> Administración de usuarios registrados, asignación de perfiles (Invitado, Normal, Gestor de Grupo, Administrador del Portal, Administrador del Sistema) y validación de nuevas altas.</li>
+        <li><strong>Seguridad:</strong> Bloqueo/desbloqueo de cuentas ante intentos fallidos reiterados y restablecimiento de credenciales.</li>
+    </ul>
+  </li>
+  <br/>
+  
+  <li><strong>Mantenimiento de Categorías y Presupuestos (C2):</strong> Organización estructurada de los conceptos financieros.
+    <ul>
+        <li><strong>Categorías Jerárquicas:</strong> Gestión de categorías principales y subcategorías (ej. Transporte &rarr; Combustible), incluyendo herramienta de unificación de categorías duplicadas.</li>
+        <li><strong>Límites Presupuestarios:</strong> Configuración de topes por periodo (semanal, mensual, anual) y porcentaje de alerta temprana.</li>
+    </ul>
+  </li>
+  <br/>
+  
+  <li><strong>Mantenimiento de Transacciones y Recibos (C2):</strong> Auditoría y gestión integral de movimientos económicos.
+    <ul>
+        <li><strong>Gestión de Movimientos:</strong> Listado administrativo y de usuario con filtros combinados por fecha, importe, categoría, cuenta y grupo compartido.</li>
+        <li><strong>Archivo Digital de Recibos:</strong> Gestión y verificación de los comprobantes adjuntos a las transacciones.</li>
+    </ul>
+  </li>
+  <br/>
+  
+  <li><strong>Mantenimiento de Cuentas, Etiquetas y Consejos (C3):</strong> Soporte organizativo y editorial del portal.
+    <ul>
+        <li><strong>Cuentas / Carteras:</strong> Alta y edición de métodos o cuentas de origen (Efectivo, Cuenta Corriente, Tarjeta de Crédito, Cuenta Ahorro).</li>
+        <li><strong>Etiquetas Temáticas:</strong> Gestión y unificación de etiquetas transversales para clasificar gastos (ej. #Vacaciones, #Deducible, #Urgente).</li>
+        <li><strong>Consejos Financieros:</strong> Gestor de contenidos (CMS) para publicar, editar o desactivar artículos educativos en la portada pública.</li>
+    </ul>
+  </li>
+  <br/>
+  
+  <li><strong>Mantenimiento de Metas, Vencimientos y Avisos (C4):</strong> Control administrativo del seguimiento y las notificaciones.
+    <ul>
+        <li><strong>Metas y Pagos Programados:</strong> Administración de objetivos de ahorro, estados de meta y calendario de vencimientos recurrentes o puntuales.</li>
+        <li><strong>Gestión de Avisos e Incidencias:</strong> Supervisión de alertas generadas, atención a consultas de usuarios y limpieza periódica de notificaciones antiguas ya leídas.</li>
+    </ul>
+  </li>
+  <br/>
+
+  <li><strong>Mantenimiento de Logs del Sistema y Configuración Global (C1):</strong> Auditoría técnica y parámetros del sistema.
+    <ul>
+        <li><strong>Registros (LOG):</strong> Consulta filtrada por nivel (Error, Aviso, Información, Seguridad) y purga de registros antiguos.</li>
+        <li><strong>Configuración y Respaldo:</strong> Ajuste de parámetros globales (paginación, intentos de login, retención de datos) y utilidades de copia de seguridad de la base de datos.</li>
+    </ul>
+  </li>
+  <br/>
+  
+</ul>
+</div>
+
+<hr/>
+<div class="titulo titulo3" style="margin:5mm;font-size:1.0em;font-weight:bold">Funcionalidades Avanzadas y Automatización Financiera</div>
+<div style="text-align:justify;margin:0em">
+<ul>
+  <li><strong>Motor de Cálculo y Detección Automática de Umbrales (Asistente Inteligente):</strong>
+    <ul>
+        <li><strong>Evaluación en Tiempo Real:</strong> Cada vez que se registra o modifica un gasto, el sistema recalcula automáticamente el porcentaje consumido del presupuesto de esa categoría. Si supera el umbral de aviso configurado (ej. 80 %) o el 100 % del límite, dispara una alerta automática al usuario o al grupo.</li>
+        <li><strong>Detección de Vencimientos Próximos:</strong> Proceso automático que comprueba los pagos programados en los próximos días y genera recordatorios preventivos para evitar recargos por demora.</li>
+    </ul>
+  </li>
+  <br/>
+  
+  <li><strong>Generación de Reportes Automáticos de Rendimiento:</strong>
+    <ul>
+        <li><strong>Consolidación Periódica:</strong> Cálculo automatizado de resúmenes de flujo de caja (total ingresos, total gastos, tasa de ahorro neta y top categorías de gasto) exportables para facilitar la toma de decisiones financieras.</li>
+    </ul>
+  </li>
+  <br/>
+</ul>
+</div>
+
+<hr/>
+<div class="titulo titulo3" style="margin:5mm;font-size:1.0em;font-weight:bold">Funcionalidades Colaborativas y Espacios Compartidos</div>
+<div style="text-align:justify;margin:0em">
+<ul>
+  <li><strong>Gestión de Grupos Familiares / Equipos de Trabajo:</strong>
+    <ul>
+        <li><strong>Creación de Espacios Compartidos:</strong> Un usuario con rol Gestor puede crear un grupo (ej. "Piso Zamora", "Economía Familiar") e invitar a otros usuarios registrados mediante su correo o identificador.</li>
+        <li><strong>Control Granular de Permisos por Integrante:</strong> Dentro de cada grupo se asignan niveles de acceso diferenciados: <em>Solo Lectura</em> (consultar saldos y gráficas), <em>Colaborador</em> (registrar ingresos/gastos y subir recibos) o <em>Administrador de Grupo</em> (editar presupuestos compartidos y gestionar miembros).</li>
+    </ul>
+  </li>
+  <br/>
+</ul>
+</div>
+
+<hr/>
+<div class="titulo titulo3" style="margin:5mm;font-size:1.0em;font-weight:bold">Requisitos de Información / Datos</div>
+<div style="text-align:justify;margin:0em">
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;*** Información y Datos principales que debe almacenar y manejar el sistema en la base de datos (<code>daw2_2627_C_finanzas</code>).
+
+<ul>
+  <li><strong>1. Módulo de Usuarios, Perfiles y Grupos Compartidos (C1)</strong>
+    <ul>
+        <li><strong>Usuario:</strong> ID_Usuario (PK), Nick (Único), Email, Password_Hash, Nombre, Apellidos, Rol_Sistema (guest/normal/gestor/admin/sysadmin), Estado_Cuenta (Activo/Pendiente/Bloqueado), Intentos_Fallidos, Fecha_Registro.</li>
+        <li><strong>Grupo_Compartido:</strong> ID_Grupo (PK), Nombre_Grupo, Descripción, ID_Creador (FK), Divisa, Fecha_Creación.</li>
+        <li><strong>Miembro_Grupo:</strong> ID_Miembro (PK), ID_Grupo (FK), ID_Usuario (FK), Permiso_Grupo (Lectura/Colaborador/Gestor), Fecha_Incorporación.</li>
+    </ul>
+  </li>
+  <br/>
+  
+  <li><strong>2. Módulo Financiero: Categorías, Presupuestos y Transacciones (C2)</strong>
+    <ul>
+        <li><strong>Categoría:</strong> ID_Categoría (PK), Nombre, Tipo (Ingreso/Gasto), ID_Categoría_Padre (FK opcional para jerarquía), Icono_Color, ID_Usuario_O_Grupo.</li>
+        <li><strong>Presupuesto:</strong> ID_Presupuesto (PK), ID_Categoría (FK), ID_Usuario (FK), ID_Grupo (FK opcional), Importe_Límite, Periodo (Semanal/Mensual/Anual), Porcentaje_Aviso (ej. 80%), Fecha_Inicio, Fecha_Fin.</li>
+        <li><strong>Transacción:</strong> ID_Transacción (PK), ID_Usuario (FK), ID_Grupo (FK opcional), ID_Categoría (FK), ID_Cuenta (FK), Tipo_Operación (Ingreso/Gasto), Importe, Concepto, Descripción, Fecha_Operación, Fecha_Registro.</li>
+        <li><strong>Recibo_Digital:</strong> ID_Recibo (PK), ID_Transacción (FK), Ruta_Archivo (Imagen/PDF), Nombre_Original, Tipo_MIME, Fecha_Subida.</li>
+    </ul>
+  </li>
+  <br/>
+  
+  <li><strong>3. Módulo de Cuentas, Etiquetas y Educación Financiera (C3)</strong>
+    <ul>
+        <li><strong>Cuenta_Cartera:</strong> ID_Cuenta (PK), ID_Usuario (FK), ID_Grupo (FK opcional), Nombre_Cuenta (Efectivo/Banco/Tarjeta), Saldo_Inicial, Activa.</li>
+        <li><strong>Etiqueta:</strong> ID_Etiqueta (PK), Nombre_Etiqueta, Color_Badge.</li>
+        <li><strong>Transacción_Etiqueta:</strong> ID_Transacción (FK), ID_Etiqueta (FK) (relación N:M).</li>
+        <li><strong>Consejo_Financiero:</strong> ID_Consejo (PK), Título, Resumen, Contenido, Categoría_Consejo, ID_Autor (FK), Visible_Público (Sí/No), Fecha_Publicación.</li>
+    </ul>
+  </li>
+  <br/>
+  
+  <li><strong>4. Módulo de Metas de Ahorro, Vencimientos y Reportes (C4)</strong>
+    <ul>
+        <li><strong>Meta_Ahorro:</strong> ID_Meta (PK), ID_Usuario (FK), ID_Grupo (FK opcional), Título_Meta, Importe_Objetivo, Importe_Actual, Fecha_Límite, Estado_Meta (En progreso/Completada/Cancelada/Vencida).</li>
+        <li><strong>Aportación_Meta:</strong> ID_Aportación (PK), ID_Meta (FK), ID_Usuario (FK), Importe_Aportado, Fecha_Aportación, Nota.</li>
+        <li><strong>Vencimiento_Pago:</strong> ID_Vencimiento (PK), ID_Usuario (FK), ID_Grupo (FK opcional), Concepto_Pago, Importe_Estimado, Fecha_Vencimiento, Días_Antelación_Aviso, Estado_Pago (Pendiente/Pagado/Vencido).</li>
+        <li><strong>Aviso_Notificación:</strong> ID_Aviso (PK), ID_Usuario_Destino (FK), Clase_Aviso (Vencimiento/Límite_Presupuesto/Meta/Incidencia/Consulta), Título, Mensaje, Leído (Sí/No), Fecha_Creación.</li>
+        <li><strong>Reporte_Generado:</strong> ID_Reporte (PK), ID_Usuario (FK), ID_Grupo (FK opcional), Periodo_Analizado, Total_Ingresos, Total_Gastos, Balance_Neto, Fecha_Generación.</li>
+    </ul>
+  </li>
+  <br/>
+  
+  <li><strong>5. Módulo de Seguridad, Auditoría (Logs) y Configuración (C1)</strong>
+    <ul>
+        <li><strong>Log_Sistema:</strong> ID_Log (PK), Nivel (Error/Aviso/Información/Seguridad), ID_Usuario (FK opcional), Módulo, Acción, Dirección_IP, Fecha_Hora.</li>
+        <li><strong>Configuración_Sistema:</strong> Clave_Parámetro (PK), Valor_Parámetro, Descripción.</li>
+    </ul>
+  </li>
+  <br/>
+  
+</ul>
+</div>
+  
+</div>
+
+</body>
+</html>
