@@ -38,11 +38,17 @@ $config = [
         'cache' => [
             'class' => \yii\caching\FileCache::class,
         ],
+
         'user' => [
             //--'identityClass' => \app\models\User::class,
             'identityClass' => \app\models\Usuario::class,
             'enableAutoLogin' => true,
         ],
+        'authManager' => [
+            'class' => \yii\rbac\DbManager::class,
+        ],
+
+        
         'errorHandler' => [
             'errorAction' => 'site/error',
         ],
