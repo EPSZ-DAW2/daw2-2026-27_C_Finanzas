@@ -43,31 +43,65 @@ class LoginForm extends Model
     }
 
     /**
-     * Validates the password.
-     * This method serves as the inline validation for password.
+     * Etiquetas en español para el formulario de login.
+     */
+    public function attributeLabels(): array
+    {
+        return [
+            'username' => 'Correo electrónico',
+            'password' => 'Contraseña',
+            'rememberMe' => 'Recordarme',
+        ];
+    }
+
+    /**
+     * Comprueba la contraseña y el estado del usuario (bloqueado / sin validar).
      *
      * @param string $attribute the attribute currently being validated
      * @param array $params the additional name-value pairs given in the rule
      */
     public function validatePassword(string $attribute, array|null $params): void
     {
-        if (!$this->hasErrors()) {
-            $user = $this->getUser();
+        if ($this->hasErrors()) {
+            return;
+        }
 
-            if (!$user || !$this->security->validatePassword($this->password, $user->passwordHash)) {
-                $this->addError($attribute, 'Incorrect username or password.');
+        $user = $this->getUser();
+
+        //Correo o contraseña incorrectos: se suma un acceso fallido.
+        if (!$user || !$this->security->validatePassword($this->password, $user->passwordHash)) {
+            if ($user) {
+                $user->updateCounters(['num_accesos' => 1]);
             }
+            $this->addError($attribute, 'Correo o contraseña incorrectos.');
+            return;
+        }
+
+        //Usuario bloqueado (por accesos fallidos o por un administrador).
+        if ((int) $user->bloqueado !== 0) {
+            $this->addError($attribute, 'Tu cuenta está bloqueada. Contacta con un administrador.');
+            return;
+        }
+
+        //Registro todavía no validado por un administrador.
+        if ((int) $user->confirmado !== 1) {
+            $this->addError($attribute, 'Tu registro aún no ha sido validado por un administrador.');
         }
     }
 
     /**
-     * Logs in a user using the provided username and password.
+     * Inicia sesión y guarda la fecha del último acceso.
      * @return bool whether the user is logged in successfully
      */
     public function login(): bool
     {
         if ($this->validate()) {
-            return Yii::$app->user->login($this->getUser(), $this->rememberMe ? 3600 * 24 * 30 : 0);
+            $user = $this->getUser();
+            $user->updateAttributes([
+                'fecha_acceso' => date('Y-m-d H:i:s'),
+                'num_accesos' => 0,
+            ]);
+            return Yii::$app->user->login($user, $this->rememberMe ? 3600 * 24 * 30 : 0);
         }
 
         return false;
@@ -76,9 +110,9 @@ class LoginForm extends Model
     /**
      * Finds user by [[username]]
      *
-     * @return User|null
+     * @return Usuario|null
      */
-    public function getUser(): User|null
+    public function getUser(): Usuario|null
     {
         if (!$this->_userLoaded) {
             //--$this->_user = User::findByUsername($this->username);
