@@ -6,6 +6,7 @@ use Yii;
 use yii\behaviors\BlameableBehavior;
 use yii\behaviors\TimestampBehavior;
 use yii\db\Expression;
+use yii\db\Query;
 
 /**
  * Modelo de la tabla "presupuestos".
@@ -183,5 +184,118 @@ class Presupuesto extends \yii\db\ActiveRecord
     public function getUsuariosAvisos()
     {
         return $this->hasMany(UsuarioAviso::class, ['presupuesto_id' => 'id']);
+    }
+
+    // =====================================================================
+    // Consumo del presupuesto (lo gastado NO se guarda: se calcula).
+    // =====================================================================
+
+    /**
+     * Fechas [desde, hasta] del periodo (semana, mes o año) que contiene la fecha indicada,
+     * recortado por fecha_inicio y fecha_fin del presupuesto.
+     * @param string|null $fecha 'Y-m-d' (por defecto, hoy)
+     * @return string[] ['Y-m-d', 'Y-m-d']
+     */
+    public function getRangoPeriodo($fecha = null)
+    {
+        $f = new \DateTimeImmutable($fecha ?: 'today');
+        switch ($this->clase_periodo_id) {
+            case self::PERIODO_SEMANAL:
+                $desde = $f->modify('monday this week');
+                $hasta = $desde->modify('+6 days');
+                break;
+            case self::PERIODO_ANUAL:
+                $desde = $f->setDate((int)$f->format('Y'), 1, 1);
+                $hasta = $f->setDate((int)$f->format('Y'), 12, 31);
+                break;
+            default: // mensual
+                $desde = $f->modify('first day of this month');
+                $hasta = $f->modify('last day of this month');
+        }
+        $desde = $desde->format('Y-m-d');
+        $hasta = $hasta->format('Y-m-d');
+        if ($this->fecha_inicio && $this->fecha_inicio > $desde) {
+            $desde = $this->fecha_inicio;
+        }
+        if ($this->fecha_fin && $this->fecha_fin < $hasta) {
+            $hasta = $this->fecha_fin;
+        }
+        return [$desde, $hasta];
+    }
+
+    /**
+     * Ids de la categoría del presupuesto y de sus subcategorías.
+     * @return int[]
+     */
+    public function getIdsCategorias()
+    {
+        $hijas = Categoria::find()->select('id')->where(['categoria_id' => $this->categoria_id])->column();
+        return array_merge([(int)$this->categoria_id], array_map('intval', $hijas));
+    }
+
+    /**
+     * Total gastado en el periodo actual: gastos (G) de la categoría y sus hijas.
+     * Presupuesto personal: gastos personales del dueño. Presupuesto de grupo: gastos del grupo.
+     * @param string|null $fecha fecha de referencia 'Y-m-d' (por defecto, hoy)
+     * @return float
+     */
+    public function getGastado($fecha = null)
+    {
+        list($desde, $hasta) = $this->getRangoPeriodo($fecha);
+        $query = (new Query())->from('transacciones')
+            ->where(['clase_movimiento_id' => 'G', 'categoria_id' => $this->getIdsCategorias()])
+            ->andWhere(['between', 'fecha', $desde, $hasta]);
+        if ($this->grupo_id) {
+            $query->andWhere(['grupo_id' => $this->grupo_id]);
+        } else {
+            $query->andWhere(['usuario_id' => $this->usuario_id, 'grupo_id' => null]);
+        }
+        return (float)$query->sum('importe');
+    }
+
+    /**
+     * Porcentaje consumido del límite en el periodo actual (puede pasar de 100).
+     * @param string|null $fecha
+     * @return int
+     */
+    public function getPorcentajeConsumido($fecha = null)
+    {
+        if ((float)$this->importe_limite <= 0) {
+            return 0;
+        }
+        return (int)round($this->getGastado($fecha) / (float)$this->importe_limite * 100);
+    }
+
+    /**
+     * Estado del consumo para pintarlo: 'ok', 'aviso' (llega al % de aviso) o 'superado' (100 % o más).
+     * @param string|null $fecha
+     * @return string
+     */
+    public function getEstadoConsumo($fecha = null)
+    {
+        $pct = $this->getPorcentajeConsumido($fecha);
+        if ($pct >= 100) {
+            return 'superado';
+        }
+        return $pct >= (int)$this->porcentaje_aviso ? 'aviso' : 'ok';
+    }
+
+    /**
+     * Ids de los grupos en los que el usuario es miembro activo.
+     * @param int $usuarioId
+     * @param bool $soloGestor true = solo los grupos donde tiene permiso de gestor (G)
+     * @return int[]
+     */
+    public static function idsGruposDelUsuario($usuarioId, $soloGestor = false)
+    {
+        $query = GrupoMiembro::find()->select('grupo_id')
+            ->where(['usuario_id' => $usuarioId, 'clase_estado_id' => GrupoMiembro::ESTADO_ACTIVO]);
+        if ($soloGestor) {
+            $query->andWhere(['clase_permiso_id' => GrupoMiembro::PERMISO_GESTOR]);
+        }
+        $ids = $query->column();
+        // El gestor que creó el grupo siempre lo gestiona.
+        $ids = array_merge($ids, Grupo::find()->select('id')->where(['gestor_usuario_id' => $usuarioId])->column());
+        return array_values(array_unique(array_map('intval', $ids)));
     }
 }
