@@ -395,7 +395,7 @@ class Usuario extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
      */
     public function getAvisos()
     {
-        return $this->hasMany(UsuarioAviso::class, ['usuario_id' => 'id']);
+        return $this->hasMany(UsuarioAviso::class, ['destino_usuario_id' => 'id']);
     }
 
     /**
