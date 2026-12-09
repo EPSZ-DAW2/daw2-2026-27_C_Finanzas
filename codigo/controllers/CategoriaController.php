@@ -1,0 +1,258 @@
+<?php
+
+namespace app\controllers;
+
+use Yii;
+use app\models\Categoria;
+use app\models\CategoriaSearch;
+use app\models\Presupuesto;
+use app\models\Transaccion;
+use app\models\Vencimiento;
+use yii\db\IntegrityException;
+use yii\filters\AccessControl;
+use yii\filters\VerbFilter;
+use yii\helpers\ArrayHelper;
+use yii\web\Controller;
+use yii\web\NotFoundHttpException;
+
+/**
+ * Mantenimiento de Categorías financieras (G2 · C2).
+ * Solo para administradores del portal (admin) y del sistema (sysadmin, que hereda admin).
+ */
+class CategoriaController extends Controller
+{
+    /**
+     * {@inheritdoc}
+     */
+    public function behaviors()
+    {
+        return [
+            'access' => [
+                'class' => AccessControl::class,
+                'rules' => [
+                    [
+                        'allow' => true,
+                        'roles' => ['admin'],
+                    ],
+                ],
+            ],
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => [
+                    'delete' => ['POST'],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Listado de categorías con filtros.
+     * @return string
+     */
+    public function actionIndex()
+    {
+        $searchModel = new CategoriaSearch();
+        $dataProvider = $searchModel->search($this->request->queryParams);
+
+        return $this->render('index', [
+            'searchModel' => $searchModel,
+            'dataProvider' => $dataProvider,
+            'listaPadres' => self::listaPadres(),
+        ]);
+    }
+
+    /**
+     * Detalle de una categoría.
+     * @param int $id
+     * @return string
+     * @throws NotFoundHttpException
+     */
+    public function actionView($id)
+    {
+        return $this->render('view', [
+            'model' => $this->findModel($id),
+        ]);
+    }
+
+    /**
+     * Alta de una categoría.
+     * @return string|\yii\web\Response
+     */
+    public function actionCreate()
+    {
+        $model = new Categoria();
+        $model->loadDefaultValues();
+
+        if ($this->request->isPost && $model->load($this->request->post()) && $this->validarPadre($model) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Categoría creada correctamente.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        return $this->render('create', [
+            'model' => $model,
+            'listaPadres' => self::listaPadres(),
+        ]);
+    }
+
+    /**
+     * Modificación de una categoría.
+     * @param int $id
+     * @return string|\yii\web\Response
+     * @throws NotFoundHttpException
+     */
+    public function actionUpdate($id)
+    {
+        $model = $this->findModel($id);
+
+        if ($this->request->isPost && $model->load($this->request->post()) && $this->validarPadre($model) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Categoría modificada correctamente.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        return $this->render('update', [
+            'model' => $model,
+            'listaPadres' => self::listaPadres($model->id),
+        ]);
+    }
+
+    /**
+     * Borrado de una categoría. Si tiene movimientos, presupuestos,
+     * vencimientos o subcategorías, la BD no deja borrarla (RESTRICT).
+     * @param int $id
+     * @return \yii\web\Response
+     * @throws NotFoundHttpException
+     */
+    public function actionDelete($id)
+    {
+        $model = $this->findModel($id);
+        try {
+            $model->delete();
+            Yii::$app->session->setFlash('success', 'Categoría "' . $model->nombre . '" eliminada.');
+        } catch (IntegrityException $e) {
+            Yii::$app->session->setFlash('error', 'No se puede eliminar "' . $model->nombre
+                . '" porque tiene subcategorías, movimientos, presupuestos o vencimientos. '
+                . 'Puedes desactivarla o unificarla con otra categoría.');
+        }
+
+        return $this->redirect(['index']);
+    }
+
+    /**
+     * Proceso de unificación de categorías duplicadas:
+     * pasa todo lo de la categoría "origen" a la categoría "destino" y borra la de origen.
+     * @return string|\yii\web\Response
+     */
+    public function actionUnificar()
+    {
+        $origenId = $this->request->post('origen_id');
+        $destinoId = $this->request->post('destino_id');
+
+        if ($this->request->isPost) {
+            $origen = Categoria::findOne($origenId);
+            $destino = Categoria::findOne($destinoId);
+            $error = null;
+
+            if ($origen === null || $destino === null) {
+                $error = 'Selecciona las dos categorías.';
+            } elseif ($origen->id == $destino->id) {
+                $error = 'La categoría duplicada y la que se conserva no pueden ser la misma.';
+            } elseif ($origen->clase_movimiento_id !== $destino->clase_movimiento_id) {
+                $error = 'Solo se pueden unificar categorías del mismo tipo (las dos de ingreso o las dos de gasto).';
+            }
+
+            if ($error === null) {
+                $transaction = Yii::$app->db->beginTransaction();
+                try {
+                    // Si la de destino era hija de la de origen, pasa a colgar del padre de la de origen.
+                    if ($destino->categoria_id == $origen->id) {
+                        $destino->categoria_id = $origen->categoria_id;
+                        $destino->save(false, ['categoria_id']);
+                    }
+
+                    $nMov = Transaccion::updateAll(['categoria_id' => $destino->id], ['categoria_id' => $origen->id]);
+                    $nPres = Presupuesto::updateAll(['categoria_id' => $destino->id], ['categoria_id' => $origen->id]);
+                    $nVenc = Vencimiento::updateAll(['categoria_id' => $destino->id], ['categoria_id' => $origen->id]);
+                    $nHijas = Categoria::updateAll(['categoria_id' => $destino->id], ['categoria_id' => $origen->id]);
+
+                    $nombreOrigen = $origen->nombre;
+                    $origen->delete();
+                    $transaction->commit();
+
+                    Yii::$app->session->setFlash('success', "Categoría \"$nombreOrigen\" unificada en \"{$destino->nombre}\": "
+                        . "$nMov movimientos, $nPres presupuestos, $nVenc vencimientos y $nHijas subcategorías trasladados.");
+                    return $this->redirect(['view', 'id' => $destino->id]);
+                } catch (\Throwable $e) {
+                    $transaction->rollBack();
+                    Yii::error($e->getMessage(), __METHOD__);
+                    $error = 'No se ha podido unificar. No se ha cambiado nada.';
+                }
+            }
+
+            Yii::$app->session->setFlash('error', $error);
+        }
+
+        return $this->render('unificar', [
+            'listaCategorias' => ArrayHelper::map(
+                Categoria::find()->orderBy(['clase_movimiento_id' => SORT_ASC, 'nombre' => SORT_ASC])->all(),
+                'id',
+                function ($c) {
+                    return $c->nombre . ' (' . (Categoria::getClasesMovimiento()[$c->clase_movimiento_id] ?? $c->clase_movimiento_id) . ')';
+                }
+            ),
+            'origenId' => $origenId,
+            'destinoId' => $destinoId,
+        ]);
+    }
+
+    /**
+     * Categorías que pueden ser padre: solo las principales (dos niveles como máximo).
+     * @param int|null $excluirId categoría que se está editando (no puede ser su propia madre)
+     * @return array id => nombre
+     */
+    public static function listaPadres($excluirId = null)
+    {
+        $query = Categoria::find()->where(['categoria_id' => null])->orderBy(['nombre' => SORT_ASC]);
+        if ($excluirId !== null) {
+            $query->andWhere(['<>', 'id', $excluirId]);
+        }
+        return ArrayHelper::map($query->all(), 'id', 'nombre');
+    }
+
+    /**
+     * Comprueba que la jerarquía tenga como máximo dos niveles y que padre e hija sean del mismo tipo.
+     * @param Categoria $model
+     * @return bool
+     */
+    protected function validarPadre(Categoria $model)
+    {
+        if (empty($model->categoria_id)) {
+            return true;
+        }
+        $padre = Categoria::findOne($model->categoria_id);
+        if ($padre !== null && $padre->categoria_id !== null) {
+            $model->addError('categoria_id', 'La categoría padre debe ser una categoría principal.');
+        }
+        if (!$model->isNewRecord && $model->getHijas()->exists()) {
+            $model->addError('categoria_id', 'Esta categoría tiene subcategorías, así que no puede tener categoría padre.');
+        }
+        if ($padre !== null && $padre->clase_movimiento_id !== $model->clase_movimiento_id) {
+            $model->addError('categoria_id', 'La categoría padre debe ser del mismo tipo (ingreso o gasto).');
+        }
+        return !$model->hasErrors();
+    }
+
+    /**
+     * Busca una categoría por su id.
+     * @param int $id
+     * @return Categoria
+     * @throws NotFoundHttpException
+     */
+    protected function findModel($id)
+    {
+        if (($model = Categoria::findOne(['id' => $id])) !== null) {
+            return $model;
+        }
+
+        throw new NotFoundHttpException('La categoría solicitada no existe.');
+    }
+}
