@@ -37,6 +37,9 @@ use yii\db\Query;
  */
 class Presupuesto extends \yii\db\ActiveRecord
 {
+    /** @var float[] caché de lo gastado por fecha de referencia (evita repetir el SUM) */
+    private $_gastado = [];
+
     /** Códigos de periodo. */
     const PERIODO_SEMANAL = 'S';
     const PERIODO_MENSUAL = 'M';
@@ -96,7 +99,7 @@ class Presupuesto extends \yii\db\ActiveRecord
             [['activo'], 'default', 'value' => 1],
             [['usuario_id', 'categoria_id', 'importe_limite', 'clase_periodo_id', 'fecha_inicio'], 'required'],
             [['usuario_id', 'grupo_id', 'categoria_id'], 'integer'],
-            [['importe_limite'], 'number', 'min' => 0.01],
+            [['importe_limite'], 'number', 'min' => 0.01, 'max' => 9999999999.99],
             [['clase_periodo_id'], 'in', 'range' => array_keys(self::getClasesPeriodo())],
             [['porcentaje_aviso'], 'integer', 'min' => 1, 'max' => 100],
             [['fecha_inicio', 'fecha_fin'], 'date', 'format' => 'php:Y-m-d'],
@@ -106,7 +109,35 @@ class Presupuesto extends \yii\db\ActiveRecord
             [['usuario_id'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['usuario_id' => 'id']],
             [['grupo_id'], 'exist', 'skipOnError' => true, 'targetClass' => Grupo::class, 'targetAttribute' => ['grupo_id' => 'id']],
             [['categoria_id'], 'exist', 'skipOnError' => true, 'targetClass' => Categoria::class, 'targetAttribute' => ['categoria_id' => 'id']],
+            [['categoria_id'], 'validarCategoriaGasto', 'skipOnError' => true],
         ];
+    }
+
+    /**
+     * Al guardar se vacía la caché de lo gastado (pueden haber cambiado categoría o fechas).
+     * {@inheritdoc}
+     */
+    public function afterSave($insert, $changedAttributes)
+    {
+        parent::afterSave($insert, $changedAttributes);
+        $this->_gastado = [];
+    }
+
+    /**
+     * La categoría de un presupuesto tiene que ser de GASTO y estar ACTIVA.
+     * @param string $attribute
+     */
+    public function validarCategoriaGasto($attribute)
+    {
+        $categoria = Categoria::findOne($this->$attribute);
+        if ($categoria === null) {
+            return;
+        }
+        if ($categoria->clase_movimiento_id !== Categoria::CLASE_GASTO) {
+            $this->addError($attribute, 'La categoría de un presupuesto tiene que ser de gasto.');
+        } elseif (!$categoria->activa) {
+            $this->addError($attribute, 'La categoría está desactivada.');
+        }
     }
 
     /**
@@ -241,6 +272,10 @@ class Presupuesto extends \yii\db\ActiveRecord
      */
     public function getGastado($fecha = null)
     {
+        $clave = $fecha ?: date('Y-m-d');
+        if (isset($this->_gastado[$clave])) {
+            return $this->_gastado[$clave];
+        }
         list($desde, $hasta) = $this->getRangoPeriodo($fecha);
         $query = (new Query())->from('transacciones')
             ->where(['clase_movimiento_id' => 'G', 'categoria_id' => $this->getIdsCategorias()])
@@ -250,30 +285,41 @@ class Presupuesto extends \yii\db\ActiveRecord
         } else {
             $query->andWhere(['usuario_id' => $this->usuario_id, 'grupo_id' => null]);
         }
-        return (float)$query->sum('importe');
+        return $this->_gastado[$clave] = (float)$query->sum('importe');
     }
 
     /**
-     * Porcentaje consumido del límite en el periodo actual (puede pasar de 100).
+     * Porcentaje consumido SIN redondear (para comparar con los umbrales).
+     * @param string|null $fecha
+     * @return float
+     */
+    public function getPorcentajeExacto($fecha = null)
+    {
+        if ((float)$this->importe_limite <= 0) {
+            return 0.0;
+        }
+        return $this->getGastado($fecha) / (float)$this->importe_limite * 100;
+    }
+
+    /**
+     * Porcentaje consumido redondeado, solo para MOSTRARLO (puede pasar de 100).
      * @param string|null $fecha
      * @return int
      */
     public function getPorcentajeConsumido($fecha = null)
     {
-        if ((float)$this->importe_limite <= 0) {
-            return 0;
-        }
-        return (int)round($this->getGastado($fecha) / (float)$this->importe_limite * 100);
+        return (int)floor($this->getPorcentajeExacto($fecha));
     }
 
     /**
-     * Estado del consumo para pintarlo: 'ok', 'aviso' (llega al % de aviso) o 'superado' (100 % o más).
+     * Estado del consumo: 'ok', 'aviso' (llega al % de aviso) o 'superado' (100 % o más).
+     * Compara con el porcentaje exacto: un 99,5 % es 'aviso', no 'superado'.
      * @param string|null $fecha
      * @return string
      */
     public function getEstadoConsumo($fecha = null)
     {
-        $pct = $this->getPorcentajeConsumido($fecha);
+        $pct = $this->getPorcentajeExacto($fecha);
         if ($pct >= 100) {
             return 'superado';
         }
@@ -281,7 +327,20 @@ class Presupuesto extends \yii\db\ActiveRecord
     }
 
     /**
-     * Ids de los grupos en los que el usuario es miembro activo.
+     * Si el presupuesto está activo y vigente en la fecha (por defecto, hoy).
+     * Útil para las alertas: solo se avisa de presupuestos activos y vigentes.
+     * @param string|null $fecha
+     * @return bool
+     */
+    public function estaVigente($fecha = null)
+    {
+        $f = $fecha ?: date('Y-m-d');
+        return (bool)$this->activo && $this->fecha_inicio <= $f && ($this->fecha_fin === null || $this->fecha_fin >= $f);
+    }
+
+    /**
+     * Ids de los grupos en los que el usuario es miembro ACTIVO (A).
+     * Invitados (I) y bajas (B) no cuentan. Mismo criterio que GrupoMiembro (C1).
      * @param int $usuarioId
      * @param bool $soloGestor true = solo los grupos donde tiene permiso de gestor (G)
      * @return int[]
@@ -293,9 +352,42 @@ class Presupuesto extends \yii\db\ActiveRecord
         if ($soloGestor) {
             $query->andWhere(['clase_permiso_id' => GrupoMiembro::PERMISO_GESTOR]);
         }
-        $ids = $query->column();
-        // El gestor que creó el grupo siempre lo gestiona.
-        $ids = array_merge($ids, Grupo::find()->select('id')->where(['gestor_usuario_id' => $usuarioId])->column());
-        return array_values(array_unique(array_map('intval', $ids)));
+        return array_map('intval', $query->column());
+    }
+
+    /**
+     * Ver: el dueño de un presupuesto personal o un miembro activo (L, C o G) del grupo.
+     * Acceso global solo para sysadmin ($esSysadmin = true).
+     * @param int $usuarioId
+     * @param bool $esSysadmin
+     * @return bool
+     */
+    public function puedeVer($usuarioId, $esSysadmin = false)
+    {
+        if ($esSysadmin) {
+            return true;
+        }
+        if ($this->grupo_id === null) {
+            return (int)$this->usuario_id === (int)$usuarioId;
+        }
+        return in_array((int)$this->grupo_id, self::idsGruposDelUsuario($usuarioId), true);
+    }
+
+    /**
+     * Editar o borrar: el dueño de un presupuesto personal o un gestor activo (G) del grupo.
+     * Acceso global solo para sysadmin ($esSysadmin = true).
+     * @param int $usuarioId
+     * @param bool $esSysadmin
+     * @return bool
+     */
+    public function puedeEditar($usuarioId, $esSysadmin = false)
+    {
+        if ($esSysadmin) {
+            return true;
+        }
+        if ($this->grupo_id === null) {
+            return (int)$this->usuario_id === (int)$usuarioId;
+        }
+        return in_array((int)$this->grupo_id, self::idsGruposDelUsuario($usuarioId, true), true);
     }
 }

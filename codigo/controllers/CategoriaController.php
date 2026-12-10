@@ -158,6 +158,10 @@ class CategoriaController extends Controller
                 $error = 'La categoría duplicada y la que se conserva no pueden ser la misma.';
             } elseif ($origen->clase_movimiento_id !== $destino->clase_movimiento_id) {
                 $error = 'Solo se pueden unificar categorías del mismo tipo (las dos de ingreso o las dos de gasto).';
+            } elseif ($destino->categoria_id !== null && $destino->categoria_id != $origen->id
+                && $origen->getHijas()->andWhere(['<>', 'id', $destino->id])->exists()) {
+                // Las hijas de la duplicada pasarían a colgar de una subcategoría: tercer nivel, no permitido.
+                $error = 'La categoría duplicada tiene subcategorías, así que solo se puede unificar con una categoría principal.';
             }
 
             if ($error === null) {

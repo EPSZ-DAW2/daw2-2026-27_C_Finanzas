@@ -71,12 +71,10 @@ $this->params['breadcrumbs'][] = $this->title;
                 },
                 'visibleButtons' => [
                     'update' => function (Presupuesto $model) {
-                        return Yii::$app->user->can('admin') || ($model->grupo_id === null && (int)$model->usuario_id === (int)Yii::$app->user->id)
-                            || ($model->grupo_id !== null && in_array((int)$model->grupo_id, Presupuesto::idsGruposDelUsuario(Yii::$app->user->id, true), true));
+                        return $model->puedeEditar(Yii::$app->user->id, Yii::$app->user->can('sysadmin'));
                     },
                     'delete' => function (Presupuesto $model) {
-                        return Yii::$app->user->can('admin') || ($model->grupo_id === null && (int)$model->usuario_id === (int)Yii::$app->user->id)
-                            || ($model->grupo_id !== null && in_array((int)$model->grupo_id, Presupuesto::idsGruposDelUsuario(Yii::$app->user->id, true), true));
+                        return $model->puedeEditar(Yii::$app->user->id, Yii::$app->user->can('sysadmin'));
                     },
                 ],
             ],

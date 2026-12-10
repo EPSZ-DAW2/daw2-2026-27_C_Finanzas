@@ -18,9 +18,18 @@ use yii\widgets\ActiveForm;
     <?= $form->field($model, 'categoria_id')->dropDownList($listaCategorias, ['prompt' => '— Selecciona una categoría de gasto —'])
         ->hint('Si eliges una categoría principal, también cuentan los gastos de sus subcategorías.') ?>
 
-    <?= $form->field($model, 'grupo_id')->dropDownList($listaGrupos, ['prompt' => 'Personal (solo para mí)'])
-        ->label('Ámbito')
-        ->hint('Para un presupuesto compartido, elige uno de los grupos que gestionas.') ?>
+    <?php if ($model->isNewRecord): ?>
+        <?= $form->field($model, 'grupo_id')->dropDownList($listaGrupos, ['prompt' => 'Personal (solo para mí)'])
+            ->label('Ámbito')
+            ->hint('Para un presupuesto compartido, elige uno de los grupos que gestionas.') ?>
+    <?php else: ?>
+        <div class="mb-3">
+            <label class="form-label">Ámbito</label>
+            <input type="text" class="form-control" disabled
+                value="<?= Html::encode($model->grupo ? 'Grupo: ' . $model->grupo->nombre : 'Personal') ?>">
+            <div class="form-text">El ámbito no se puede cambiar. Si lo necesitas, crea un presupuesto nuevo.</div>
+        </div>
+    <?php endif; ?>
 
     <?= $form->field($model, 'importe_limite')->input('number', ['step' => '0.01', 'min' => '0.01']) ?>
 

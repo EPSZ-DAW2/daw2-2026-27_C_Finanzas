@@ -7,6 +7,7 @@ use app\models\Categoria;
 use app\models\Grupo;
 use app\models\Presupuesto;
 use app\models\PresupuestoSearch;
+use app\models\Registro;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\helpers\ArrayHelper;
@@ -16,9 +17,12 @@ use yii\web\NotFoundHttpException;
 
 /**
  * Mantenimiento de Presupuestos por categoría (G2 · C2).
+ *
+ * Política de acceso (plan del Sprint 1, página 8):
  * - Cualquier usuario registrado gestiona sus presupuestos personales.
- * - Los presupuestos de grupo los ven los miembros activos y los gestionan los gestores del grupo (permiso G).
- * - admin y sysadmin ven y gestionan todos.
+ * - Los presupuestos de grupo los ven los miembros activos (L, C o G) y los gestionan los gestores activos (G).
+ * - admin NO tiene acceso automático a las finanzas ajenas.
+ * - sysadmin tiene acceso global, y cada acceso a un presupuesto ajeno queda registrado en el log (Registro).
  */
 class PresupuestoController extends Controller
 {
@@ -54,8 +58,9 @@ class PresupuestoController extends Controller
     {
         $searchModel = new PresupuestoSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
+        $dataProvider->query->with(['categoria', 'grupo']);
 
-        if (!$this->esAdmin()) {
+        if (!$this->esSysadmin()) {
             $uid = Yii::$app->user->id;
             $dataProvider->query->andWhere(['or',
                 ['presupuestos.usuario_id' => $uid, 'presupuestos.grupo_id' => null],
@@ -79,18 +84,17 @@ class PresupuestoController extends Controller
     public function actionView($id)
     {
         $model = $this->findModel($id);
-        if (!$this->puedeVer($model)) {
-            throw new ForbiddenHttpException('No puedes ver este presupuesto.');
-        }
+        $this->comprobarAcceso($model, 'ver');
 
         return $this->render('view', [
             'model' => $model,
-            'puedeEditar' => $this->puedeEditar($model),
+            'puedeEditar' => $model->puedeEditar(Yii::$app->user->id, $this->esSysadmin()),
         ]);
     }
 
     /**
      * Alta de un presupuesto (personal o de un grupo que gestiona el usuario).
+     * El dueño (usuario_id) es SIEMPRE el usuario conectado, aunque llegue otro valor en el POST.
      * @return string|\yii\web\Response
      */
     public function actionCreate()
@@ -117,19 +121,25 @@ class PresupuestoController extends Controller
 
     /**
      * Modificación de un presupuesto.
+     * El dueño (usuario_id) y el ámbito (grupo_id) NO se pueden cambiar al editar,
+     * aunque se manipule el POST: se restauran los valores guardados.
      * @param int $id
      * @return string|\yii\web\Response
      */
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
-        if (!$this->puedeEditar($model)) {
-            throw new ForbiddenHttpException('No puedes modificar este presupuesto.');
-        }
+        $this->comprobarAcceso($model, 'editar');
+        $usuarioOriginal = $model->usuario_id;
+        $grupoOriginal = $model->grupo_id;
 
-        if ($this->request->isPost && $model->load($this->request->post()) && $this->validarGrupo($model) && $model->save()) {
-            Yii::$app->session->setFlash('success', 'Presupuesto modificado correctamente.');
-            return $this->redirect(['view', 'id' => $model->id]);
+        if ($this->request->isPost && $model->load($this->request->post())) {
+            $model->usuario_id = $usuarioOriginal;
+            $model->grupo_id = $grupoOriginal;
+            if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Presupuesto modificado correctamente.');
+                return $this->redirect(['view', 'id' => $model->id]);
+            }
         }
 
         return $this->render('update', [
@@ -147,9 +157,7 @@ class PresupuestoController extends Controller
     public function actionDelete($id)
     {
         $model = $this->findModel($id);
-        if (!$this->puedeEditar($model)) {
-            throw new ForbiddenHttpException('No puedes eliminar este presupuesto.');
-        }
+        $this->comprobarAcceso($model, 'borrar');
         $model->delete();
         Yii::$app->session->setFlash('success', 'Presupuesto eliminado.');
 
@@ -161,56 +169,45 @@ class PresupuestoController extends Controller
     // =====================================================================
 
     /** @return bool */
-    protected function esAdmin()
+    protected function esSysadmin()
     {
-        return Yii::$app->user->can('admin');
+        return Yii::$app->user->can('sysadmin');
     }
 
     /**
-     * Ver: admin, el dueño de un presupuesto personal o un miembro activo del grupo.
+     * Comprueba el permiso sobre un presupuesto concreto. Si es un sysadmin accediendo a un
+     * presupuesto ajeno, lo deja pasar pero lo registra en el log (acceso global auditable).
      * @param Presupuesto $model
-     * @return bool
+     * @param string $accion 'ver', 'editar' o 'borrar'
+     * @throws ForbiddenHttpException
      */
-    protected function puedeVer(Presupuesto $model)
+    protected function comprobarAcceso(Presupuesto $model, $accion)
     {
-        if ($this->esAdmin()) {
-            return true;
-        }
         $uid = Yii::$app->user->id;
-        if ($model->grupo_id === null) {
-            return (int)$model->usuario_id === (int)$uid;
+        $permitidoNormal = $accion === 'ver' ? $model->puedeVer($uid) : $model->puedeEditar($uid);
+        if ($permitidoNormal) {
+            return;
         }
-        return in_array((int)$model->grupo_id, Presupuesto::idsGruposDelUsuario($uid), true);
+        if ($this->esSysadmin()) {
+            Registro::registrar(Registro::CLASE_SEGURIDAD, 'presupuestos',
+                "Acceso de sysadmin para $accion el presupuesto #{$model->id} (dueño #{$model->usuario_id}"
+                . ($model->grupo_id ? ", grupo #{$model->grupo_id}" : '') . ').');
+            return;
+        }
+        throw new ForbiddenHttpException('No tienes permiso para ' . $accion . ' este presupuesto.');
     }
 
     /**
-     * Editar o borrar: admin, el dueño de un presupuesto personal o un gestor (G) del grupo.
-     * @param Presupuesto $model
-     * @return bool
-     */
-    protected function puedeEditar(Presupuesto $model)
-    {
-        if ($this->esAdmin()) {
-            return true;
-        }
-        $uid = Yii::$app->user->id;
-        if ($model->grupo_id === null) {
-            return (int)$model->usuario_id === (int)$uid;
-        }
-        return in_array((int)$model->grupo_id, Presupuesto::idsGruposDelUsuario($uid, true), true);
-    }
-
-    /**
-     * Un presupuesto de grupo solo se puede poner en un grupo que el usuario gestiona.
+     * Al crear, un presupuesto de grupo solo se puede poner en un grupo que el usuario gestiona (G activo).
      * @param Presupuesto $model
      * @return bool
      */
     protected function validarGrupo(Presupuesto $model)
     {
-        if ($model->grupo_id === '' ) {
+        if ($model->grupo_id === '') {
             $model->grupo_id = null;
         }
-        if ($model->grupo_id !== null && !$this->esAdmin()
+        if ($model->grupo_id !== null && !$this->esSysadmin()
             && !in_array((int)$model->grupo_id, Presupuesto::idsGruposDelUsuario(Yii::$app->user->id, true), true)) {
             $model->addError('grupo_id', 'Solo puedes crear presupuestos en grupos que gestionas.');
             return false;
@@ -241,14 +238,14 @@ class PresupuestoController extends Controller
     }
 
     /**
-     * Grupos del usuario (todos si es admin).
-     * @param bool $soloGestion true = solo los grupos donde puede crear presupuestos
+     * Grupos del usuario (todos si es sysadmin).
+     * @param bool $soloGestion true = solo los grupos donde puede crear presupuestos (G)
      * @return array id => nombre
      */
     protected function listaGrupos($soloGestion)
     {
         $query = Grupo::find()->orderBy(['nombre' => SORT_ASC]);
-        if (!$this->esAdmin()) {
+        if (!$this->esSysadmin()) {
             $query->where(['id' => Presupuesto::idsGruposDelUsuario(Yii::$app->user->id, $soloGestion) ?: [0]]);
         }
         return ArrayHelper::map($query->all(), 'id', 'nombre');
