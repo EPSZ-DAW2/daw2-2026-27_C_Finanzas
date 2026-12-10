@@ -22,6 +22,7 @@ $esAdmin = Yii::$app->user->can('admin');
     <p>
         <?php if ($esSysadmin || $model->puedeGestionarlo()): ?>
             <?= Html::a('Editar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+            <?= Html::a('Invitar', ['invitar', 'id' => $model->id], ['class' => 'btn btn-success']) ?>
         <?php endif; ?>
         <?php if ($esSysadmin || $model->esResponsable()): ?>
             <?= Html::a('Borrar', ['delete', 'id' => $model->id], [

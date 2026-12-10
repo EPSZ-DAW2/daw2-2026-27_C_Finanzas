@@ -19,9 +19,19 @@ $esSysadmin = Yii::$app->user->can('sysadmin');
 
     <h1><?= Html::encode($this->title) ?></h1>
 
-    <?php if (Yii::$app->user->can('gestor')): ?>
-        <p><?= Html::a('Nuevo grupo', ['create'], ['class' => 'btn btn-success']) ?></p>
-    <?php endif; ?>
+    <?php
+    $pendientes = GrupoMiembro::find()->where([
+        'usuario_id' => Yii::$app->user->id,
+        'clase_estado_id' => GrupoMiembro::ESTADO_INVITADO,
+    ])->count();
+    ?>
+    <p>
+        <?php if (Yii::$app->user->can('gestor')): ?>
+            <?= Html::a('Nuevo grupo', ['create'], ['class' => 'btn btn-success']) ?>
+        <?php endif; ?>
+        <?= Html::a('Mis invitaciones' . ($pendientes > 0 ? ' <span class="badge bg-danger">' . $pendientes . '</span>' : ''),
+            ['invitaciones'], ['class' => 'btn btn-outline-primary']) ?>
+    </p>
 
     <?= GridView::widget([
         'dataProvider' => $dataProvider,

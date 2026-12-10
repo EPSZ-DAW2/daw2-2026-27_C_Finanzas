@@ -6,8 +6,10 @@ use Yii;
 use app\models\Grupo;
 use app\models\GrupoMiembro;
 use app\models\GrupoSearch;
+use app\models\InvitacionForm;
 use app\models\Registro;
 use yii\data\ActiveDataProvider;
+use yii\db\Expression;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\web\Controller;
@@ -24,6 +26,8 @@ use yii\web\NotFoundHttpException;
  *  - Editar: miembros con permiso G del grupo, o el sysadmin.
  *  - Borrar: solo el responsable del grupo, o el sysadmin.
  *  - Notas de administración: solo admin y sysadmin.
+ *  - Invitar: miembros con permiso G del grupo, o el sysadmin.
+ *  - Aceptar o rechazar: solo el propio usuario invitado.
  */
 class GrupoController extends Controller
 {
@@ -42,7 +46,7 @@ class GrupoController extends Controller
                         'roles' => ['gestor'],
                     ],
                     [
-                        'actions' => ['index', 'view', 'update', 'delete'],
+                        'actions' => ['index', 'view', 'update', 'delete', 'invitar', 'invitaciones', 'aceptar', 'rechazar'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -52,6 +56,8 @@ class GrupoController extends Controller
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['POST'],
+                    'aceptar' => ['POST'],
+                    'rechazar' => ['POST'],
                 ],
             ],
         ]);
@@ -180,6 +186,109 @@ class GrupoController extends Controller
         }
 
         return $this->redirect(['index']);
+    }
+
+    /* ======================================================================
+     * INVITACIONES
+     * ====================================================================== */
+
+    /**
+     * Invitar a un usuario al grupo (solo gestores G del grupo, o el sysadmin).
+     */
+    public function actionInvitar($id)
+    {
+        $grupo = $this->findModel($id);
+        $this->comprobarAcceso($grupo, 'gestionar');
+
+        $form = new InvitacionForm(['grupoId' => $grupo->id]);
+
+        if ($this->request->isPost && $form->load($this->request->post())) {
+            $form->grupoId = $grupo->id; // no se puede cambiar desde el formulario
+            if ($form->invitar()) {
+                Yii::$app->session->setFlash('success', 'Invitación enviada a ' . $form->getUsuarioInvitado()->nick . '.');
+                return $this->redirect(['view', 'id' => $grupo->id]);
+            }
+        }
+
+        return $this->render('invitar', [
+            'grupo' => $grupo,
+            'model' => $form,
+        ]);
+    }
+
+    /**
+     * Invitaciones pendientes del usuario conectado.
+     */
+    public function actionInvitaciones()
+    {
+        $invitaciones = new ActiveDataProvider([
+            'query' => GrupoMiembro::find()
+                ->with(['grupo', 'grupo.gestorUsuario'])
+                ->where([
+                    'usuario_id' => Yii::$app->user->id,
+                    'clase_estado_id' => GrupoMiembro::ESTADO_INVITADO,
+                ])
+                ->orderBy(['fecha_invitacion' => SORT_DESC]),
+            'pagination' => false,
+            'sort' => false,
+        ]);
+
+        return $this->render('invitaciones', [
+            'invitaciones' => $invitaciones,
+        ]);
+    }
+
+    /**
+     * Aceptar una invitación propia: pasa a Activo (A) con fecha de alta.
+     * @param int $id id de la fila de grupos_miembros
+     */
+    public function actionAceptar($id)
+    {
+        $invitacion = $this->findInvitacionPropia($id);
+        $invitacion->clase_estado_id = GrupoMiembro::ESTADO_ACTIVO;
+        $invitacion->fecha_alta = new Expression('NOW()');
+        $invitacion->fecha_baja = null;
+
+        if ($invitacion->save()) {
+            Registro::registrar(Registro::CLASE_INFO, 'grupos', 'Invitación aceptada al grupo id ' . $invitacion->grupo_id . '.');
+            Yii::$app->session->setFlash('success', 'Ya formas parte del grupo "' . $invitacion->grupo->nombre . '".');
+            return $this->redirect(['view', 'id' => $invitacion->grupo_id]);
+        }
+
+        Yii::$app->session->setFlash('error', 'No se ha podido aceptar la invitación.');
+        return $this->redirect(['invitaciones']);
+    }
+
+    /**
+     * Rechazar una invitación propia: se borra la fila para que se pueda volver a invitar.
+     * @param int $id id de la fila de grupos_miembros
+     */
+    public function actionRechazar($id)
+    {
+        $invitacion = $this->findInvitacionPropia($id);
+        $grupoId = $invitacion->grupo_id;
+        $invitacion->delete();
+
+        Registro::registrar(Registro::CLASE_INFO, 'grupos', 'Invitación rechazada al grupo id ' . $grupoId . '.');
+        Yii::$app->session->setFlash('success', 'Invitación rechazada.');
+        return $this->redirect(['invitaciones']);
+    }
+
+    /**
+     * Busca una invitación pendiente (estado I) del usuario conectado o lanza 404.
+     * Así nadie puede aceptar o rechazar invitaciones de otra persona.
+     */
+    protected function findInvitacionPropia($id)
+    {
+        $invitacion = GrupoMiembro::findOne([
+            'id' => $id,
+            'usuario_id' => Yii::$app->user->id,
+            'clase_estado_id' => GrupoMiembro::ESTADO_INVITADO,
+        ]);
+        if ($invitacion === null) {
+            throw new NotFoundHttpException('La invitación no existe o ya no está pendiente.');
+        }
+        return $invitacion;
     }
 
     /**
