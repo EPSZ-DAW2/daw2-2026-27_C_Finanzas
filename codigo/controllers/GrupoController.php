@@ -28,6 +28,9 @@ use yii\web\NotFoundHttpException;
  *  - Notas de administración: solo admin y sysadmin.
  *  - Invitar: miembros con permiso G del grupo, o el sysadmin.
  *  - Aceptar o rechazar: solo el propio usuario invitado.
+ *  - Cambiar permiso / dar de baja / cancelar invitación: gestores G del grupo, o el sysadmin.
+ *    El responsable del grupo no se puede cambiar ni dar de baja, y el grupo nunca se queda sin gestor activo.
+ *  - Salir del grupo: cualquier miembro activo, salvo el responsable y el último gestor.
  */
 class GrupoController extends Controller
 {
@@ -46,7 +49,8 @@ class GrupoController extends Controller
                         'roles' => ['gestor'],
                     ],
                     [
-                        'actions' => ['index', 'view', 'update', 'delete', 'invitar', 'invitaciones', 'aceptar', 'rechazar'],
+                        'actions' => ['index', 'view', 'update', 'delete', 'invitar', 'invitaciones', 'aceptar', 'rechazar',
+                            'cambiar-permiso', 'dar-baja', 'salir'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -58,6 +62,9 @@ class GrupoController extends Controller
                     'delete' => ['POST'],
                     'aceptar' => ['POST'],
                     'rechazar' => ['POST'],
+                    'cambiar-permiso' => ['POST'],
+                    'dar-baja' => ['POST'],
+                    'salir' => ['POST'],
                 ],
             ],
         ]);
@@ -289,6 +296,147 @@ class GrupoController extends Controller
             throw new NotFoundHttpException('La invitación no existe o ya no está pendiente.');
         }
         return $invitacion;
+    }
+
+    /* ======================================================================
+     * INTEGRANTES
+     * ====================================================================== */
+
+    /**
+     * Cambiar el permiso (L/C/G) de un integrante. Solo gestores G del grupo o el sysadmin.
+     * @param int $id id de la fila de grupos_miembros
+     */
+    public function actionCambiarPermiso($id)
+    {
+        $miembro = $this->findMiembro($id);
+        $grupo = $miembro->grupo;
+        $this->comprobarAcceso($grupo, 'gestionar');
+
+        $nuevo = $this->request->post('permiso');
+        if (!array_key_exists($nuevo, GrupoMiembro::getClasesPermiso())) {
+            Yii::$app->session->setFlash('error', 'Permiso no válido.');
+            return $this->redirect(['view', 'id' => $grupo->id]);
+        }
+
+        if ($error = $this->motivoNoModificable($grupo, $miembro, $nuevo)) {
+            Yii::$app->session->setFlash('error', $error);
+            return $this->redirect(['view', 'id' => $grupo->id]);
+        }
+
+        $anterior = $miembro->clase_permiso_id;
+        $miembro->clase_permiso_id = $nuevo;
+        if ($miembro->save()) {
+            Registro::registrar(Registro::CLASE_INFO, 'grupos', 'Permiso cambiado en el grupo id ' . $grupo->id
+                . ' para el usuario id ' . $miembro->usuario_id . ': ' . $anterior . ' -> ' . $nuevo . '.');
+            Yii::$app->session->setFlash('success', 'Permiso de ' . $miembro->usuario->nick . ' cambiado a "' . $miembro->getClasePermisoNombre() . '".');
+        } else {
+            Yii::$app->session->setFlash('error', 'No se ha podido cambiar el permiso.');
+        }
+        return $this->redirect(['view', 'id' => $grupo->id]);
+    }
+
+    /**
+     * Dar de baja a un integrante activo (estado B) o cancelar una invitación pendiente (se borra la fila).
+     * Solo gestores G del grupo o el sysadmin.
+     * @param int $id id de la fila de grupos_miembros
+     */
+    public function actionDarBaja($id)
+    {
+        $miembro = $this->findMiembro($id);
+        $grupo = $miembro->grupo;
+        $this->comprobarAcceso($grupo, 'gestionar');
+
+        // Invitación pendiente: se cancela borrando la fila.
+        if ($miembro->clase_estado_id === GrupoMiembro::ESTADO_INVITADO) {
+            $miembro->delete();
+            Registro::registrar(Registro::CLASE_INFO, 'grupos', 'Invitación cancelada en el grupo id ' . $grupo->id
+                . ' para el usuario id ' . $miembro->usuario_id . '.');
+            Yii::$app->session->setFlash('success', 'Invitación cancelada.');
+            return $this->redirect(['view', 'id' => $grupo->id]);
+        }
+
+        if ($error = $this->motivoNoModificable($grupo, $miembro, null)) {
+            Yii::$app->session->setFlash('error', $error);
+            return $this->redirect(['view', 'id' => $grupo->id]);
+        }
+
+        $this->darDeBaja($miembro);
+        Registro::registrar(Registro::CLASE_AVISO, 'grupos', 'Baja en el grupo id ' . $grupo->id
+            . ' del usuario id ' . $miembro->usuario_id . '.');
+        Yii::$app->session->setFlash('success', $miembro->usuario->nick . ' ya no forma parte del grupo.');
+        return $this->redirect(['view', 'id' => $grupo->id]);
+    }
+
+    /**
+     * El usuario conectado abandona el grupo.
+     * @param int $id id del grupo
+     */
+    public function actionSalir($id)
+    {
+        $grupo = $this->findModel($id);
+        $miembro = GrupoMiembro::findOne([
+            'grupo_id' => $grupo->id,
+            'usuario_id' => Yii::$app->user->id,
+            'clase_estado_id' => GrupoMiembro::ESTADO_ACTIVO,
+        ]);
+        if ($miembro === null) {
+            throw new NotFoundHttpException('No eres miembro de este grupo.');
+        }
+
+        if ($error = $this->motivoNoModificable($grupo, $miembro, null)) {
+            Yii::$app->session->setFlash('error', $error);
+            return $this->redirect(['view', 'id' => $grupo->id]);
+        }
+
+        $this->darDeBaja($miembro);
+        Registro::registrar(Registro::CLASE_INFO, 'grupos', 'El usuario ha salido del grupo id ' . $grupo->id . '.');
+        Yii::$app->session->setFlash('success', 'Has salido del grupo "' . $grupo->nombre . '".');
+        return $this->redirect(['index']);
+    }
+
+    /**
+     * Devuelve un mensaje de error si el cambio no se puede hacer, o null si se puede.
+     * Reglas: el responsable no se toca, y el grupo no puede quedarse sin gestor activo.
+     *
+     * @param Grupo $grupo
+     * @param GrupoMiembro $miembro
+     * @param string|null $nuevoPermiso null si es una baja
+     * @return string|null
+     */
+    protected function motivoNoModificable(Grupo $grupo, GrupoMiembro $miembro, $nuevoPermiso)
+    {
+        if ($grupo->esResponsable($miembro->usuario_id)) {
+            return 'El responsable del grupo no se puede cambiar ni dar de baja.';
+        }
+
+        $pierdeGestor = $miembro->esGestor()
+            && ($nuevoPermiso === null || $nuevoPermiso !== GrupoMiembro::PERMISO_GESTOR);
+        if ($pierdeGestor && GrupoMiembro::contarGestoresActivos($grupo->id) <= 1) {
+            return 'El grupo no puede quedarse sin ningún gestor.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Pone al miembro en estado Baja (B) con la fecha de baja.
+     */
+    protected function darDeBaja(GrupoMiembro $miembro)
+    {
+        $miembro->clase_estado_id = GrupoMiembro::ESTADO_BAJA;
+        $miembro->fecha_baja = new Expression('NOW()');
+        return $miembro->save(false);
+    }
+
+    /**
+     * Busca una fila de grupos_miembros por id o lanza 404.
+     */
+    protected function findMiembro($id)
+    {
+        if (($miembro = GrupoMiembro::findOne(['id' => $id])) !== null) {
+            return $miembro;
+        }
+        throw new NotFoundHttpException('El integrante no existe.');
     }
 
     /**
