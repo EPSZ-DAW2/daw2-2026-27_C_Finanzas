@@ -7,6 +7,7 @@ namespace app\controllers;
 use Yii;
 use app\models\ContactForm;
 use app\models\LoginForm;
+use app\models\Registro;
 use yii\captcha\CaptchaAction;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
@@ -110,7 +111,22 @@ class SiteController extends Controller
      */
     public function actionLogout(): Response
     {
-        Yii::$app->user->logout();
+        $usuarioId = Yii::$app->user->id;
+
+        if (Yii::$app->user->logout()) {
+            try {
+                if (!Registro::registrar(
+                    Registro::CLASE_INFO,
+                    'login',
+                    'Cierre de sesión correcto.',
+                    $usuarioId
+                )) {
+                    Yii::error('No se pudo registrar el cierre de sesión.', __METHOD__);
+                }
+            } catch (\Throwable $e) {
+                Yii::error('Error al registrar el cierre de sesión.', __METHOD__);
+            }
+        }
 
         return $this->goHome();
     }

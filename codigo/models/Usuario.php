@@ -54,6 +54,15 @@ class Usuario extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     const CONFIRMADO_NO = 0;
     const CONFIRMADO_SI = 1;
 
+    // Escenario para el alta pública de usuarios.
+    const SCENARIO_REGISTRO = 'registro';
+
+    // Escenario para editar exclusivamente datos personales desde administración.
+    const SCENARIO_EDICION_ADMIN = 'edicion_admin';
+
+    // Escenario para editar los datos del perfil propio.
+    const SCENARIO_PERFIL = 'perfil';
+
     /**
      * Atributos virtuales para gestionar el alta o cambio de contraseña en formularios.
      *
@@ -113,6 +122,27 @@ class Usuario extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     }
 
     /**
+     * Limita los atributos que se pueden cargar desde el registro público.
+     * El prefijo ! permite validar un atributo sin admitir su asignación masiva.
+     */
+    public function scenarios()
+    {
+        $scenarios = parent::scenarios();
+        $scenarios[self::SCENARIO_REGISTRO] = [
+            'email', 'nick', 'nombre', 'apellidos',
+            'password1', 'password2', '!password',
+            '!confirmado', '!bloqueado', '!num_accesos',
+        ];
+        $scenarios[self::SCENARIO_EDICION_ADMIN] = [
+            'email', 'nick', 'nombre', 'apellidos',
+        ];
+        $scenarios[self::SCENARIO_PERFIL] = [
+            'email', 'nick', 'nombre', 'apellidos',
+        ];
+        return $scenarios;
+    }
+
+    /**
      * Reglas de validación de los atributos del modelo antes de guardar en la base de datos.
      *
      * @return array
@@ -125,7 +155,7 @@ class Usuario extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
             [['num_accesos'], 'default', 'value' => 0],
             [['bloqueado'], 'default', 'value' => self::BLOQUEADO_NO],
             [['email', 'password', 'nick', 'nombre'], 'required'],
-            [['password1', 'password2'], 'required', 'on' => 'registro', 'message' => 'Debes introducir y confirmar la contraseña.'],
+            [['password1', 'password2'], 'required', 'on' => self::SCENARIO_REGISTRO, 'message' => 'Debes introducir y confirmar la contraseña.'],
             [['email'], 'email', 'message' => 'Introduce un correo electrónico válido.'],
             [['email', 'password'], 'string', 'max' => 255],
             [['nick'], 'string', 'max' => 25],
@@ -143,6 +173,13 @@ class Usuario extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
             [['access_token'], 'unique'],
             [['password1', 'password2'], 'string', 'min' => 8, 'tooShort' => 'La contraseña debe tener al menos 8 caracteres.'],
             [['password2'], 'compare', 'compareAttribute' => 'password1', 'message' => 'Las contraseñas no coinciden.'],
+            // Evita contraseñas incompatibles con bcrypt.
+            [['password1', 'password2'], function ($attribute) {
+                $valor = $this->$attribute;
+                if (is_string($valor) && (strlen($valor) > 72 || strpos($valor, "\0") !== false)) {
+                    $this->addError($attribute, 'La contraseña no puede superar 72 bytes ni contener caracteres nulos.');
+                }
+            }],
         ];
     }
 
@@ -182,10 +219,30 @@ class Usuario extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
      */
     public function beforeValidate()
     {
-        if (!empty($this->password1) && $this->password1 === $this->password2) {
+        if (!parent::beforeValidate()) {
+            return false;
+        }
+
+        if (in_array($this->scenario, [self::SCENARIO_REGISTRO, self::SCENARIO_EDICION_ADMIN, self::SCENARIO_PERFIL], true)) {
+            foreach (['email', 'nick', 'nombre', 'apellidos'] as $atributo) {
+                if (is_string($this->$atributo)) {
+                    $this->$atributo = trim($this->$atributo);
+                }
+            }
+        }
+
+        if ($this->scenario === self::SCENARIO_REGISTRO) {
+            // El hash solo puede proceder de las contraseñas del formulario.
+            $this->password = null;
+        }
+
+        if (!in_array($this->scenario, [self::SCENARIO_EDICION_ADMIN, self::SCENARIO_PERFIL], true)
+            && is_string($this->password1) && is_string($this->password2)
+            && $this->password1 !== '' && $this->password1 === $this->password2
+            && strlen($this->password1) <= 72 && strpos($this->password1, "\0") === false) {
             $this->password = Yii::$app->security->generatePasswordHash($this->password1);
         }
-        return parent::beforeValidate();
+        return true;
     }
 
     /**
@@ -212,22 +269,26 @@ class Usuario extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     //--->>>
 
     /**
-     * Busca una identidad de usuario activa a partir de su ID primario.
-     * Si el usuario ha sido bloqueado (bloqueado != 0), invalida su sesión automáticamente.
+     * Busca una identidad de usuario activa y confirmada a partir de su ID primario.
+     * Las cuentas bloqueadas o pendientes de confirmación no recuperan su identidad.
      *
      * @param int|string $id Identificador del usuario.
-     * @return static|null Instancia del usuario activo o null si no existe o está bloqueado.
+     * @return static|null Instancia del usuario activo y confirmado o null.
      */
     public static function findIdentity($id)
     {
         if (empty($id)) {
             return null;
         }
-        return static::findOne(['id' => $id, 'bloqueado' => self::BLOQUEADO_NO]);
+        return static::findOne([
+            'id' => $id,
+            'bloqueado' => self::BLOQUEADO_NO,
+            'confirmado' => self::CONFIRMADO_SI,
+        ]);
     }
 
     /**
-     * Busca una identidad de usuario a partir de un token de acceso.
+     * Busca una identidad activa y confirmada a partir de un token de acceso.
      *
      * @param string $token Token de autenticación.
      * @param mixed $type Tipo de token (opcional).
@@ -238,7 +299,11 @@ class Usuario extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
         if (empty($token)) {
             return null;
         }
-        return static::findOne(['access_token' => $token, 'bloqueado' => self::BLOQUEADO_NO]);
+        return static::findOne([
+            'access_token' => $token,
+            'bloqueado' => self::BLOQUEADO_NO,
+            'confirmado' => self::CONFIRMADO_SI,
+        ]);
     }
 
     /**
