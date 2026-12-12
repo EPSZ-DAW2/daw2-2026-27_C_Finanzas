@@ -1,30 +1,471 @@
+
 /* =====================================================================
-   Control de Finanzas - Equipo C - Estilos del proyecto (C3)
+   CONTROL DE FINANZAS - EQUIPO C
+   DAW2 - Proyecto 2026-27
+
+   1. Estilos estructurales originales de la plantilla Yii2.
+   2. Componentes originales de la plantilla.
+   3. Estilos personalizados de C3.
+   4. Adaptación visual e integración de ambos estilos.
    ===================================================================== */
 
-/* Colores del proyecto: se usan en toda la aplicación. */
+
+/* =====================================================================
+   1. ESTILOS ESTRUCTURALES ORIGINALES DE LA PLANTILLA
+   ===================================================================== */
+
+main > .container {
+    padding: 70px 15px 20px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+}
+
+.not-set {
+    color: var(--bs-danger);
+    font-style: italic;
+}
+
+/* Iconos de ordenación de GridView. */
+
+a.asc:after,
+a.desc:after {
+    content: '';
+    left: 3px;
+    display: inline-block;
+    width: 0;
+    height: 0;
+    border: solid 5px transparent;
+    margin: 4px 4px 2px 4px;
+    background: transparent;
+}
+
+a.asc:after {
+    border-bottom: solid 7px var(--bs-body-color);
+    border-top-width: 0;
+}
+
+a.desc:after {
+    border-top: solid 7px var(--bs-body-color);
+    border-bottom-width: 0;
+}
+
+.grid-view th {
+    white-space: nowrap;
+}
+
+/* Ayudas y errores de formularios. */
+
+.hint-block {
+    display: block;
+    margin-top: 5px;
+    color: var(--bs-secondary-color);
+}
+
+.error-summary {
+    color: var(--bs-danger-text-emphasis);
+    background: var(--bs-danger-bg-subtle);
+    border-left: 3px solid var(--bs-danger-border-subtle);
+    padding: 10px 20px;
+    margin: 0 0 15px 0;
+}
+
+/* Alineación de la barra de navegación. */
+
+.navbar > .container,
+.navbar > .container-fluid {
+    align-items: baseline;
+}
+
+.nav li > form > button.logout {
+    color: var(--bs-navbar-color);
+}
+
+@media (max-width: 767.98px) {
+    .navbar-nav .nav-link.logout {
+        display: block;
+        text-align: left;
+        width: 100%;
+        padding: 10px 0;
+    }
+}
+
+.navbar-nav .nav-link.logout:focus,
+.navbar-nav .nav-link.logout:hover {
+    color: var(--bs-navbar-hover-color);
+}
+
+/* Logotipos del footer en modo claro y oscuro. */
+
+.footer-logo-dark {
+    display: none;
+}
+
+[data-bs-theme="dark"] .footer-logo-light {
+    display: none;
+}
+
+[data-bs-theme="dark"] .footer-logo-dark {
+    display: inline-block;
+}
+
+
+/* =====================================================================
+   2. COMPONENTES ORIGINALES DE LA PLANTILLA
+   ===================================================================== */
+
+
+/* ---------------------------------------------------------------------
+   2.1. Campos del formulario de login
+   --------------------------------------------------------------------- */
+
+.login-split-card .input-group {
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    overflow: hidden;
+    transition: border-color .15s ease-in-out,
+                box-shadow .15s ease-in-out;
+}
+
+.login-split-card .input-group .input-group-text {
+    background: transparent;
+    border: 0;
+    padding-left: 1rem;
+    padding-right: .75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.login-split-card .input-group .form-control {
+    border: 0;
+    background: transparent;
+}
+
+.login-split-card .input-group .form-control:focus {
+    box-shadow: none;
+}
+
+.login-split-card .input-group:focus-within {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 .25rem rgba(var(--bs-primary-rgb), .25);
+}
+
+
+/* ---------------------------------------------------------------------
+   2.2. Validación de formularios
+   --------------------------------------------------------------------- */
+
+@supports selector(.input-group:has(.is-invalid)) {
+
+    .login-split-card .input-group:has(.is-invalid) ~ .invalid-feedback {
+        display: block;
+        margin-top: .35rem;
+        margin-bottom: .5rem;
+    }
+
+    .login-split-card .input-group:has(.is-invalid) {
+        border-color: var(--bs-danger);
+    }
+
+    .login-split-card .input-group:has(.is-invalid):focus-within {
+        box-shadow: 0 0 0 .25rem rgba(var(--bs-danger-rgb), .25);
+    }
+}
+
+/* Compatibilidad con navegadores sin soporte de :has(). */
+
+@supports not selector(.input-group:has(.is-invalid)) {
+
+    .login-split-card .invalid-feedback:not(:empty) {
+        display: block;
+        margin-top: .35rem;
+        margin-bottom: .5rem;
+    }
+
+    .login-split-card .input-group .form-control.is-invalid {
+        border: var(--bs-border-width) solid var(--bs-danger);
+    }
+
+    .login-split-card .input-group .form-control.is-invalid:focus {
+        box-shadow: 0 0 0 .25rem rgba(var(--bs-danger-rgb), .25);
+    }
+}
+
+
+/* ---------------------------------------------------------------------
+   2.3. Tarjeta de login y contacto
+   --------------------------------------------------------------------- */
+
+.login-split-card {
+    border-radius: 1rem;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, .10);
+    background-color: var(--bs-gray-100);
+    width: 100%;
+    max-width: 900px;
+}
+
+.login-split-card-wide {
+    max-width: 960px;
+}
+
+.login-brand-title {
+    font-size: 1.75rem;
+    line-height: 1.3;
+}
+
+.login-brand-text {
+    font-size: .9rem;
+}
+
+.login-brand-panel {
+    background: linear-gradient(
+        135deg,
+        #40B3D8 0%,
+        #3a9cbd 40%,
+        #83C933 100%
+    );
+    position: relative;
+    min-height: 480px;
+}
+
+.login-brand-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(
+            circle at 20% 80%,
+            rgba(241, 138, 42, .25) 0%,
+            transparent 50%
+        ),
+        radial-gradient(
+            circle at 80% 20%,
+            rgba(131, 201, 51, .2) 0%,
+            transparent 40%
+        );
+    pointer-events: none;
+}
+
+.login-btn {
+    background: linear-gradient(135deg, #40B3D8, #3a9cbd);
+    border: none;
+    font-weight: 600;
+    letter-spacing: .02em;
+    transition: opacity .2s, transform .1s;
+}
+
+.login-btn:hover {
+    opacity: .9;
+    transform: translateY(-1px);
+}
+
+.login-btn:active {
+    transform: translateY(0);
+}
+
+
+/* ---------------------------------------------------------------------
+   2.4. Login en modo oscuro
+   --------------------------------------------------------------------- */
+
+[data-bs-theme="dark"] .login-split-card {
+    background-color: var(--bs-body-bg);
+    box-shadow:
+        0 0 0 1px var(--bs-border-color),
+        0 4px 24px rgba(0, 0, 0, .4);
+}
+
+[data-bs-theme="dark"] .login-mobile-logo {
+    filter: invert(1);
+}
+
+
+/* ---------------------------------------------------------------------
+   2.5. Formulario de contacto
+   --------------------------------------------------------------------- */
+
+.site-contact textarea.form-control {
+    height: 140px;
+}
+
+.site-contact img[src*="captcha"] {
+    border-radius: var(--bs-border-radius);
+    mix-blend-mode: multiply;
+}
+
+[data-bs-theme="dark"] .site-contact img[src*="captcha"] {
+    mix-blend-mode: screen;
+    filter: invert(1) hue-rotate(180deg);
+}
+
+
+/* ---------------------------------------------------------------------
+   2.6. Distribución y centrado de páginas
+   --------------------------------------------------------------------- */
+
+.site-login,
+.site-contact,
+.site-index,
+.site-error,
+.site-about,
+.site-contact-success {
+    flex: 1;
+}
+
+.site-error .site-error-content,
+.site-about .site-about-content,
+.site-contact-success .site-contact-success-content {
+    width: 100%;
+    max-width: 90%;
+}
+
+@media (min-width: 576px) {
+
+    .site-error .site-error-content,
+    .site-about .site-about-content,
+    .site-contact-success .site-contact-success-content {
+        max-width: 80%;
+    }
+}
+
+@media (min-width: 768px) {
+
+    .site-error .site-error-content,
+    .site-about .site-about-content,
+    .site-contact-success .site-contact-success-content {
+        max-width: 60%;
+    }
+}
+
+@media (min-width: 992px) {
+
+    .site-error .site-error-content,
+    .site-about .site-about-content,
+    .site-contact-success .site-contact-success-content {
+        max-width: 50%;
+    }
+}
+
+
+/* ---------------------------------------------------------------------
+   2.7. Banner principal de la portada
+   --------------------------------------------------------------------- */
+
+.hero-banner {
+    background: linear-gradient(
+        135deg,
+        #83C933 0%,
+        #3a9cbd 40%,
+        #40B3D8 100%
+    );
+    position: relative;
+}
+
+.hero-lead {
+    max-width: 520px;
+}
+
+.hero-logo {
+    height: 120px;
+    opacity: .45;
+    right: 2.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.hero-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background:
+        radial-gradient(
+            circle at 15% 85%,
+            rgba(241, 138, 42, .3) 0%,
+            transparent 45%
+        ),
+        radial-gradient(
+            circle at 85% 15%,
+            rgba(131, 201, 51, .25) 0%,
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 50% 50%,
+            rgba(64, 179, 216, .15) 0%,
+            transparent 60%
+        );
+    pointer-events: none;
+}
+
+
+/* ---------------------------------------------------------------------
+   2.8. Tarjetas de la portada
+   --------------------------------------------------------------------- */
+
+.extension-card {
+    transition: transform .15s ease-in-out,
+                box-shadow .15s ease-in-out;
+}
+
+.extension-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .12) !important;
+}
+
+.extension-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+/* Tarjetas en modo oscuro. */
+
+[data-bs-theme="dark"] .extension-card {
+    background-color: var(--bs-body-bg);
+    box-shadow:
+        0 0 0 1px var(--bs-border-color),
+        0 2px 8px rgba(0, 0, 0, .3);
+}
+
+[data-bs-theme="dark"] .extension-card:hover {
+    box-shadow:
+        0 0 0 1px var(--bs-border-color),
+        0 8px 24px rgba(0, 0, 0, .4) !important;
+}
+
+
+/* =====================================================================
+   3. CONTROL DE FINANZAS - ESTILOS DEL PROYECTO (C3)
+   ===================================================================== */
+
+/* Colores corporativos definidos por C3. */
+
 :root {
-    --cf-primario: #1F6F5C;       /* verde azulado: barra y botones principales */
+    --cf-primario: #1F6F5C;
     --cf-primario-oscuro: #17564A;
-    --cf-ingreso: #27AE60;        /* importes de ingresos */
-    --cf-gasto: #C0392B;          /* importes de gastos */
-    --cf-aviso: #E67E22;          /* avisos y límites de presupuesto */
+    --cf-ingreso: #27AE60;
+    --cf-gasto: #C0392B;
+    --cf-aviso: #E67E22;
 }
 
 /* Barra de navegación con el color del proyecto. */
+
 .bg-finanzas {
     background-color: var(--cf-primario) !important;
 }
+
 .bg-finanzas .dropdown-menu {
     border-top: 3px solid var(--cf-primario);
 }
 
 /* Botón principal con el color del proyecto. */
+
 .btn-finanzas {
     background-color: var(--cf-primario);
     border-color: var(--cf-primario);
     color: #fff;
 }
+
 .btn-finanzas:hover,
 .btn-finanzas:focus {
     background-color: var(--cf-primario-oscuro);
@@ -32,17 +473,20 @@
     color: #fff;
 }
 
-/* Importes: verde los ingresos y rojo los gastos (para listados y panel). */
+/* Importes: verde para ingresos y rojo para gastos. */
+
 .importe-ingreso {
     color: var(--cf-ingreso);
     font-weight: 600;
 }
+
 .importe-gasto {
     color: var(--cf-gasto);
     font-weight: 600;
 }
 
-/* Etiquetas de colores (tabla etiquetas.color). */
+/* Etiquetas de colores. */
+
 .etiqueta-color {
     display: inline-block;
     padding: 0.15rem 0.5rem;
@@ -51,10 +495,360 @@
     color: #fff;
 }
 
-/* Barra de progreso de presupuestos y metas. */
+/* Barras de progreso de presupuestos y metas. */
+
 .progreso-aviso .progress-bar {
     background-color: var(--cf-aviso);
 }
+
 .progreso-superado .progress-bar {
     background-color: var(--cf-gasto);
+}
+
+
+/* =====================================================================
+   4. ADAPTACIÓN VISUAL E INTEGRACIÓN
+   ===================================================================== */
+
+/*
+ * Adaptaciones de los componentes originales a los colores
+ * corporativos de Control de Finanzas.
+ *
+ * Se mantienen la estructura, los widgets y las validaciones
+ * de la plantilla original de Yii2.
+ */
+
+
+/* ---------------------------------------------------------------------
+   4.1. Panel lateral de login y contacto
+   --------------------------------------------------------------------- */
+
+.login-brand-panel {
+    background: linear-gradient(
+        135deg,
+        var(--cf-primario-oscuro),
+        var(--cf-primario)
+    );
+}
+
+.login-brand-panel::before {
+    background: none;
+}
+
+
+/* ---------------------------------------------------------------------
+   4.2. Botón de acceso
+   --------------------------------------------------------------------- */
+
+.login-btn {
+    background: var(--cf-primario);
+    border-color: var(--cf-primario);
+    color: #fff;
+}
+
+.login-btn:hover,
+.login-btn:focus {
+    background: var(--cf-primario-oscuro);
+    border-color: var(--cf-primario-oscuro);
+    color: #fff;
+}
+
+
+/* ---------------------------------------------------------------------
+   4.3. Banner principal
+   --------------------------------------------------------------------- */
+
+.hero-banner {
+    background: linear-gradient(
+        135deg,
+        var(--cf-primario-oscuro),
+        var(--cf-primario)
+    );
+}
+
+.hero-banner::before {
+    background: none;
+}
+
+
+/* ---------------------------------------------------------------------
+   4.4. Foco de los formularios
+   --------------------------------------------------------------------- */
+
+.login-split-card .input-group:focus-within {
+    border-color: var(--cf-primario);
+    box-shadow: 0 0 0 .25rem rgba(31, 111, 92, .20);
+}
+
+/* Mantener visibles los errores de validación. */
+
+@supports selector(.input-group:has(.is-invalid)) {
+
+    .login-split-card .input-group:has(.is-invalid) {
+        border-color: var(--bs-danger);
+    }
+
+    .login-split-card .input-group:has(.is-invalid):focus-within {
+        box-shadow: 0 0 0 .25rem rgba(var(--bs-danger-rgb), .25);
+    }
+}
+
+/* =====================================================================
+   5. CONTROL DE FINANZAS - AUTENTICACIÓN (C1)
+   Personalización del formulario de inicio de sesión.
+   ===================================================================== */
+
+/* Contenedor principal */
+
+.cf-login .cf-login-card {
+    max-width: 1080px;
+    background-color: var(--bs-body-bg);
+    border-radius: 1.25rem;
+    box-shadow: 0 12px 45px rgba(0, 0, 0, .08);
+}
+
+/* Panel corporativo */
+
+.cf-login .cf-login-brand {
+    min-height: 580px;
+    background: var(--cf-primario-oscuro);
+}
+
+.cf-login .cf-brand-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, .12);
+    color: #fff;
+}
+
+.cf-login .cf-brand-eyebrow {
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .12em;
+    color: #B5DDD0;
+}
+
+.cf-login .cf-brand-heading {
+    font-size: clamp(2rem, 3vw, 2.7rem);
+    line-height: 1.15;
+    letter-spacing: -.035em;
+}
+
+.cf-login .cf-brand-description {
+    font-size: .95rem;
+    line-height: 1.8;
+    color: #D1E6DF;
+}
+
+/* Gráfico decorativo */
+
+.cf-login .cf-login-chart {
+    width: 100%;
+    overflow: hidden;
+    color: #fff;
+}
+
+/* Características */
+
+.cf-login .cf-login-benefits {
+    display: flex;
+    flex-direction: column;
+    gap: .85rem;
+    font-size: .82rem;
+    color: #D1E6DF;
+}
+
+.cf-login .cf-login-benefits svg {
+    color: #A7E4CE;
+    flex-shrink: 0;
+}
+
+.cf-login .cf-brand-footer {
+    border-top: 1px solid rgba(255, 255, 255, .15);
+    padding-top: 1.25rem;
+    font-size: .78rem;
+    color: #B5DDD0;
+}
+
+/* Panel del formulario */
+
+.cf-login .cf-login-form-panel {
+    display: flex;
+    align-items: center;
+    background-color: var(--bs-body-bg);
+}
+
+.cf-login .cf-login-form-content {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+}
+
+.cf-login .cf-login-eyebrow {
+    color: var(--cf-primario);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+}
+
+.cf-login .cf-login-title {
+    font-size: 2rem;
+    letter-spacing: -.04em;
+}
+
+/* Campos del formulario */
+
+.cf-login .input-group {
+    border-radius: .65rem;
+    background-color: var(--bs-body-bg);
+}
+
+.cf-login .input-group .form-control {
+    min-height: 50px;
+    font-size: .95rem;
+}
+
+.cf-login .input-group-text {
+    color: var(--bs-secondary-color);
+}
+
+.cf-login .form-check-input:checked {
+    background-color: var(--cf-primario);
+    border-color: var(--cf-primario);
+}
+
+.cf-login .form-check-input:focus {
+    border-color: var(--cf-primario);
+    box-shadow: 0 0 0 .2rem rgba(31, 111, 92, .18);
+}
+
+/* Botón de inicio de sesión */
+
+.cf-login .cf-login-submit {
+    min-height: 52px;
+    border-radius: .65rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+/* Separador del registro */
+
+.cf-login .cf-login-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: .8rem;
+    color: var(--bs-secondary-color);
+}
+
+.cf-login .cf-login-divider::before,
+.cf-login .cf-login-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background-color: var(--bs-border-color);
+}
+
+/* Botón de registro */
+
+.cf-login .cf-register-btn {
+    border: 1px solid var(--bs-border-color);
+    border-radius: .65rem;
+    color: var(--cf-primario);
+    background-color: transparent;
+    font-size: .92rem;
+    transition: background-color .15s, border-color .15s;
+}
+
+.cf-login .cf-register-btn:hover {
+    color: var(--cf-primario-oscuro);
+    background-color: rgba(31, 111, 92, .06);
+    border-color: var(--cf-primario);
+}
+
+.cf-login .cf-register-btn:focus-visible {
+    outline: 2px solid var(--cf-primario);
+    outline-offset: 3px;
+}
+
+/* Identidad corporativa móvil */
+
+.cf-login .cf-brand-icon-mobile {
+    width: 42px;
+    height: 42px;
+    color: #fff;
+    background-color: var(--cf-primario);
+}
+
+/* Modo oscuro */
+
+[data-bs-theme="dark"] .cf-login .cf-login-card {
+    background-color: var(--bs-body-bg);
+    box-shadow:
+        0 0 0 1px var(--bs-border-color),
+        0 12px 45px rgba(0, 0, 0, .3);
+}
+
+[data-bs-theme="dark"] .cf-login .cf-login-eyebrow {
+    color: #A7E4CE;
+}
+
+[data-bs-theme="dark"] .cf-login .cf-register-btn {
+    color: #A7E4CE;
+}
+
+[data-bs-theme="dark"] .cf-login .cf-register-btn:hover {
+    color: #D1F1E5;
+    background-color: rgba(167, 228, 206, .08);
+    border-color: #A7E4CE;
+}
+
+/* Adaptación a pantallas pequeñas */
+
+@media (max-width: 991.98px) {
+
+    .cf-login .cf-login-card {
+        max-width: 560px;
+    }
+
+    .cf-login .cf-login-form-panel {
+        min-height: auto;
+    }
+}
+
+@media (max-width: 575.98px) {
+
+    .cf-login .cf-login-title {
+        font-size: 1.7rem;
+    }
+
+    .cf-login .cf-login-card {
+        border-radius: 1rem;
+    }
+
+    .cf-login .cf-login-divider {
+        gap: .6rem;
+        font-size: .75rem;
+    }
+}
+
+/* Accesibilidad: reducir animaciones si el usuario lo solicita */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .cf-login *,
+    .cf-login *::before,
+    .cf-login *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+
+    .cf-login .login-btn:hover {
+        transform: none;
+    }
 }
