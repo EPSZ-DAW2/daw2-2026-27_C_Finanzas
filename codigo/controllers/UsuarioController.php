@@ -28,7 +28,7 @@ class UsuarioController extends Controller
                 'rules' => [
                     ['actions' => ['registro'], 'allow' => true, 'roles' => ['?']],
                     ['actions' => ['perfil', 'editar-perfil', 'cambiar-password', 'solicitar-baja'], 'allow' => true, 'roles' => ['@']],
-                    ['actions' => ['index', 'view', 'confirmar', 'bloquear', 'desbloquear', 'create', 'update'], 'allow' => true, 'roles' => ['admin']],
+                    ['actions' => ['index', 'view', 'confirmar', 'bloquear', 'desbloquear', 'create', 'update', 'aceptar-baja', 'rechazar-baja'], 'allow' => true, 'roles' => ['admin']],
                 ],
             ],
             'verbs' => [
@@ -46,6 +46,8 @@ class UsuarioController extends Controller
                     'confirmar' => ['post'],
                     'bloquear' => ['post'],
                     'desbloquear' => ['post'],
+                    'aceptar-baja' => ['post'],
+                    'rechazar-baja' => ['post'],
                 ],
             ],
         ];
@@ -369,12 +371,36 @@ class UsuarioController extends Controller
         if (!is_string($motivo) || trim($motivo) === '' || mb_strlen(trim($motivo)) > 500) {
             throw new BadRequestHttpException('Indica un motivo de bloqueo de 1 a 500 caracteres.');
         }
+        if (trim($motivo) === Usuario::MOTIVO_BAJA_ACEPTADA) {
+            throw new BadRequestHttpException('Ese motivo está reservado para la resolución de bajas.');
+        }
         return $this->cambiarEstadoCuenta($id, 'bloquear', trim($motivo));
     }
 
     public function actionDesbloquear($id): Response
     {
         return $this->cambiarEstadoCuenta($id, 'desbloquear');
+    }
+
+    /** Acepta una solicitud pendiente sin eliminar datos financieros. */
+    public function actionAceptarBaja($id): Response
+    {
+        return $this->cambiarEstadoCuenta($id, 'aceptar-baja', $this->motivoResolucionBaja());
+    }
+
+    /** Rechaza una solicitud pendiente sin cambiar el bloqueo existente. */
+    public function actionRechazarBaja($id): Response
+    {
+        return $this->cambiarEstadoCuenta($id, 'rechazar-baja', $this->motivoResolucionBaja());
+    }
+
+    protected function motivoResolucionBaja(): ?string
+    {
+        $motivo = Yii::$app->request->post('motivo');
+        if (!is_string($motivo) || trim($motivo) === '' || mb_strlen(trim($motivo)) > 500) {
+            return null;
+        }
+        return trim($motivo);
     }
 
     /** Serializa las modificaciones con LoginForm y audita al administrador que las realiza. */
@@ -396,9 +422,49 @@ class UsuarioController extends Controller
                 throw new ForbiddenHttpException('No tienes permiso para modificar esta cuenta.');
             }
 
+            // Una baja aceptada no se puede reactivar mediante el desbloqueo ordinario.
+            if ($model->bajaAceptada) {
+                throw new ForbiddenHttpException('La cuenta tiene una baja aceptada.');
+            }
+
             $atributos = [];
             $mensaje = '';
             switch ($accion) {
+                case 'aceptar-baja':
+                case 'rechazar-baja':
+                    // Validación del motivo después de comprobar permisos y estado.
+                    if ($motivo === null) {
+                        $tx->rollBack();
+                        Yii::$app->session->setFlash('error', 'Indica un motivo de resolución de 1 a 500 caracteres.');
+                        return $this->redirect(['view', 'id' => $usuarioId]);
+                    }
+                    if (!$model->bajaPendiente) {
+                        break;
+                    }
+                    $fechaSolicitud = $model->fecha_baja_solicitada;
+                    $atributos = ['fecha_baja_solicitada' => null];
+                    if ($accion === 'aceptar-baja') {
+                        // Política conservadora: resolver antes cualquier responsabilidad de grupo.
+                        if ($model->getGruposGestionados()->exists()
+                            || $model->getGrupoMiembros()->andWhere([
+                                'clase_permiso_id' => 'G', 'clase_estado_id' => 'A',
+                            ])->exists()) {
+                            $tx->rollBack();
+                            Yii::$app->session->setFlash('error', 'No se puede aceptar la baja. Resuelve primero las responsabilidades de gestión de grupos.');
+                            return $this->redirect(['view', 'id' => $usuarioId]);
+                        }
+                        $atributos += [
+                            'bloqueado' => Usuario::BLOQUEADO_ADMIN,
+                            'fecha_bloqueo' => date('Y-m-d H:i:s'),
+                            'notas_bloqueo' => Usuario::MOTIVO_BAJA_ACEPTADA,
+                            'auth_key' => Yii::$app->security->generateRandomString(32),
+                            'access_token' => null,
+                        ];
+                        $mensaje = 'Baja aceptada.';
+                    } else {
+                        $mensaje = 'Solicitud de baja rechazada.';
+                    }
+                    break;
                 case 'confirmar':
                     if ((int) $model->confirmado !== Usuario::CONFIRMADO_SI) {
                         $atributos = ['confirmado' => Usuario::CONFIRMADO_SI];
@@ -444,8 +510,11 @@ class UsuarioController extends Controller
                 throw new \RuntimeException('No se pudo actualizar la cuenta.');
             }
             $texto = $mensaje . ' Usuario afectado ID ' . $usuarioId . '.';
-            if ($accion === 'bloquear') {
+            if ($accion === 'bloquear' || in_array($accion, ['aceptar-baja', 'rechazar-baja'], true)) {
                 $texto .= ' Motivo: ' . $motivo;
+            }
+            if (isset($fechaSolicitud)) {
+                $texto .= ' Fecha de solicitud: ' . $fechaSolicitud . '.';
             }
             if (!Registro::registrar(Registro::CLASE_SEGURIDAD, 'usuarios', $texto, $actorId)) {
                 throw new \RuntimeException('No se pudo guardar la auditoría.');

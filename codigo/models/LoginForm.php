@@ -57,6 +57,12 @@ class LoginForm extends Model
             return;
         }
 
+        // Distinguir una baja aceptada del bloqueo ordinario tras validar las credenciales.
+        if ($user->bajaAceptada) {
+            $this->addError($attribute, 'Tu cuenta ha sido dada de baja. Contacta con administración para obtener más información.');
+            return;
+        }
+
         if ((int) $user->bloqueado !== Usuario::BLOQUEADO_NO) {
             $this->addError($attribute, 'Tu cuenta está bloqueada. Contacta con un administrador.');
             return;

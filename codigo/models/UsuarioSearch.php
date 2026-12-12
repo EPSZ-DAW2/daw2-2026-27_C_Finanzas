@@ -20,6 +20,7 @@ class UsuarioSearch extends Model
     public $confirmado;
     public $bloqueado;
     public $rol;
+    public $estadoBaja;
 
     public function rules()
     {
@@ -29,6 +30,7 @@ class UsuarioSearch extends Model
             [['confirmado'], 'in', 'range' => [0, 1]],
             [['bloqueado'], 'in', 'range' => [0, 1, 2]],
             [['rol'], 'in', 'range' => ['normal', 'gestor', 'admin', 'sysadmin']],
+            [['estadoBaja'], 'in', 'range' => ['sin_solicitud', 'pendiente', 'aceptada']],
         ];
     }
 
@@ -43,17 +45,24 @@ class UsuarioSearch extends Model
             'confirmado' => 'Confirmado',
             'bloqueado' => 'Bloqueado',
             'rol' => 'Rol asignado',
+            'estadoBaja' => 'Estado de baja',
         ];
     }
 
-    /**
-     * Devuelve los usuarios filtrados, ordenados y paginados.
-     * El acceso administrativo se comprueba en el controlador.
-     */
+    /** Devuelve los estados disponibles para el filtro de bajas. */
+    public static function getEstadosBaja(): array
+    {
+        return [
+            'sin_solicitud' => 'Sin solicitud de baja',
+            'pendiente' => 'Solicitud pendiente',
+            'aceptada' => 'Baja aceptada',
+        ];
+    }
+
+    /** Devuelve los usuarios filtrados, ordenados y paginados. */
     public function search($params, $formName = null)
     {
         $query = Usuario::find()->alias('u');
-
         $paginacion = Configuracion::getEntero('paginacion', 10);
         if ($paginacion < 1) {
             $paginacion = 10;
@@ -70,13 +79,12 @@ class UsuarioSearch extends Model
                 'attributes' => [
                     'id', 'email', 'nick', 'nombre', 'apellidos',
                     'confirmado', 'bloqueado', 'fecha_registro',
-                    'fecha_acceso', 'num_accesos',
+                    'fecha_acceso', 'num_accesos', 'fecha_baja_solicitada',
                 ],
             ],
         ]);
 
         $this->load($params, $formName);
-
         if (!$this->validate()) {
             $query->andWhere('0=1');
             return $dataProvider;
@@ -99,8 +107,36 @@ class UsuarioSearch extends Model
                 ->select('user_id')
                 ->from('auth_assignment')
                 ->where(['item_name' => $this->rol]);
-
             $query->andWhere(['in', 'u.id', $asignaciones]);
+        }
+
+        // Condición que identifica una baja aceptada.
+        $bajaAceptada = [
+            'and',
+            ['u.bloqueado' => Usuario::BLOQUEADO_ADMIN],
+            ['u.notas_bloqueo' => Usuario::MOTIVO_BAJA_ACEPTADA],
+        ];
+
+        // Condición contraria, incluyendo los motivos NULL.
+        $bajaNoAceptada = [
+            'or',
+            ['<>', 'u.bloqueado', Usuario::BLOQUEADO_ADMIN],
+            ['u.notas_bloqueo' => null],
+            ['<>', 'u.notas_bloqueo', Usuario::MOTIVO_BAJA_ACEPTADA],
+        ];
+
+        switch ($this->estadoBaja) {
+            case 'sin_solicitud':
+                $query->andWhere(['u.fecha_baja_solicitada' => null]);
+                $query->andWhere($bajaNoAceptada);
+                break;
+            case 'pendiente':
+                $query->andWhere(['not', ['u.fecha_baja_solicitada' => null]]);
+                $query->andWhere($bajaNoAceptada);
+                break;
+            case 'aceptada':
+                $query->andWhere($bajaAceptada);
+                break;
         }
 
         return $dataProvider;

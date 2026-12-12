@@ -48,6 +48,9 @@ class Usuario extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     const BLOQUEADO_INTENTOS = 1;
     const BLOQUEADO_ADMIN = 2;
 
+    // Marca reservada para una baja aceptada (bloqueo administrativo).
+    const MOTIVO_BAJA_ACEPTADA = 'Baja aceptada por administración.';
+
     /**
      * Constantes de estado de confirmación del alta de usuario.
      */
@@ -95,6 +98,23 @@ class Usuario extends \yii\db\ActiveRecord implements \yii\web\IdentityInterface
     {
         $estados = self::getEstadosBloqueo();
         return $estados[(int) $this->bloqueado] ?? 'Desconocido';
+    }
+
+    /**
+     * Indica si la cuenta está desactivada por una baja aceptada.
+     * La marca se asignará únicamente desde la resolución administrativa.
+     */
+    public function getBajaAceptada(): bool
+    {
+        return (int) $this->bloqueado === self::BLOQUEADO_ADMIN
+            && $this->notas_bloqueo === self::MOTIVO_BAJA_ACEPTADA;
+    }
+
+    /** Indica si existe una solicitud de baja pendiente de resolución. */
+    public function getBajaPendiente(): bool
+    {
+        return $this->fecha_baja_solicitada !== null
+            && !$this->getBajaAceptada();
     }
 
     /**
