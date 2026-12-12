@@ -71,14 +71,24 @@ $items = [
     // Acceso.
     ['label' => 'Iniciar sesión', 'url' => ['/site/login'], 'visible' => $esInvitado],
     ['label' => 'Registrarse', 'url' => ['/usuario/registro'], 'visible' => $esInvitado],
+    // C1: menú personal para todos los usuarios autenticados.
     [
-        'label' => 'Cerrar sesión (' . Html::encode($usuario->identity?->username ?? '') . ')',
-        'url' => ['/site/logout'],
-        'linkOptions' => [
-            'data-method' => 'post',
-            'class' => 'nav-link logout',
-        ],
+        'label' => Html::encode($usuario->identity?->username ?? 'Mi cuenta'),
         'visible' => !$esInvitado,
+        'items' => [
+            ['label' => 'Mi perfil', 'url' => ['/usuario/perfil']],
+            ['label' => 'Editar perfil', 'url' => ['/usuario/editar-perfil']],
+            ['label' => 'Cambiar contraseña', 'url' => ['/usuario/cambiar-password']],
+            '<hr class="dropdown-divider">',
+            [
+                'label' => 'Cerrar sesión',
+                'url' => ['/site/logout'],
+                'linkOptions' => [
+                    'data-method' => 'post',
+                    'class' => 'dropdown-item logout',
+                ],
+            ],
+        ],
     ],
 ];
 
