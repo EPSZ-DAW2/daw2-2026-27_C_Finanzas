@@ -47,7 +47,8 @@ class InvitacionForm extends Model
     }
 
     /**
-     * Comprueba que el usuario existe, no está bloqueado y no es ya miembro o invitado del grupo.
+     * Comprueba que el usuario existe, no está bloqueado,
+     * no está dado de baja y no es ya miembro o invitado del grupo.
      */
     public function validarUsuario($attribute)
     {
@@ -60,16 +61,26 @@ class InvitacionForm extends Model
             $this->addError($attribute, 'No existe ningún usuario con ese correo o nick.');
             return;
         }
-        if ((int)$usuario->bloqueado === 1) {
+
+        // C1: impedir invitaciones a cuentas dadas de baja.
+        if ($usuario->bajaAceptada) {
+            $this->addError($attribute, 'Ese usuario está dado de baja y no se le puede invitar.');
+            return;
+        }
+
+        // C1: comprobar todos los tipos de bloqueo.
+        if ((int)$usuario->bloqueado !== Usuario::BLOQUEADO_NO) {
             $this->addError($attribute, 'Ese usuario está bloqueado y no se le puede invitar.');
             return;
         }
 
         $fila = GrupoMiembro::findOne(['grupo_id' => $this->grupoId, 'usuario_id' => $usuario->id]);
+
         if ($fila !== null && $fila->clase_estado_id === GrupoMiembro::ESTADO_ACTIVO) {
             $this->addError($attribute, 'Ese usuario ya es miembro del grupo.');
             return;
         }
+
         if ($fila !== null && $fila->clase_estado_id === GrupoMiembro::ESTADO_INVITADO) {
             $this->addError($attribute, 'Ese usuario ya tiene una invitación pendiente en este grupo.');
             return;
