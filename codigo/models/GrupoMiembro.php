@@ -3,6 +3,7 @@
 namespace app\models;
 
 use Yii;
+use yii\db\Expression;
 
 /**
  * Modelo ActiveRecord para la tabla "grupos_miembros" (integrantes y permisos de espacios compartidos).
@@ -400,6 +401,58 @@ class GrupoMiembro extends \yii\db\ActiveRecord
             'bloqueado' => Usuario::BLOQUEADO_NO,
             'confirmado' => Usuario::CONFIRMADO_SI,
         ])->exists();
+    }
+
+    /**
+     * Cierra las pertenencias de un usuario cuando se acepta definitivamente la baja de su cuenta.
+     *  - Cancela sus invitaciones pendientes (I): se borra la fila, igual que "Cancelar invitación".
+     *  - Pasa sus pertenencias activas L o C a Baja (B), con la fecha de baja.
+     * No toca movimientos, cuentas, presupuestos, metas ni otros datos financieros.
+     * Debe llamarse DENTRO de la transacción que acepta la baja: si algo falla, se deshace todo.
+     * Si el usuario aún tiene alguna pertenencia activa con permiso G, lanza una excepción
+     * (las responsabilidades de gestión se resuelven antes de aceptar la baja).
+     *
+     * @param int $usuarioId
+     * @return array{invitaciones: int, pertenencias: int} Filas canceladas y filas pasadas a B.
+     * @throws \RuntimeException
+     */
+    public static function cerrarPertenenciasPorBaja($usuarioId)
+    {
+        $usuarioId = (int)$usuarioId;
+        $db = static::getDb();
+        if ($db->getTransaction() === null) {
+            throw new \RuntimeException('cerrarPertenenciasPorBaja() debe ejecutarse dentro de una transacción.');
+        }
+
+        // Bloquear las filas del usuario para que una invitación o un cambio de permiso simultáneo no se cuele.
+        $db->createCommand('SELECT id FROM ' . static::tableName() . ' WHERE usuario_id = :u FOR UPDATE', [':u' => $usuarioId])->queryColumn();
+
+        $gestorActivo = static::find()->where([
+            'usuario_id' => $usuarioId,
+            'clase_estado_id' => self::ESTADO_ACTIVO,
+            'clase_permiso_id' => self::PERMISO_GESTOR,
+        ])->exists();
+        if ($gestorActivo) {
+            throw new \RuntimeException('El usuario todavía es gestor (G) activo en algún grupo.');
+        }
+
+        $invitaciones = static::deleteAll([
+            'usuario_id' => $usuarioId,
+            'clase_estado_id' => self::ESTADO_INVITADO,
+        ]);
+
+        $pertenencias = static::updateAll(
+            ['clase_estado_id' => self::ESTADO_BAJA, 'fecha_baja' => new Expression('NOW()')],
+            [
+                'usuario_id' => $usuarioId,
+                'clase_estado_id' => self::ESTADO_ACTIVO,
+                'clase_permiso_id' => [self::PERMISO_LECTURA, self::PERMISO_COLABORADOR],
+            ]
+        );
+
+        self::$cachePermisos = [];
+
+        return ['invitaciones' => (int)$invitaciones, 'pertenencias' => (int)$pertenencias];
     }
 
     /**
