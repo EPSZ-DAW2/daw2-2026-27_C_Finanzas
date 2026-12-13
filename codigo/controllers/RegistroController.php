@@ -15,8 +15,9 @@ use yii\web\NotFoundHttpException;
 
 /**
  * Registro de actividad (log) para administradores.
- *  - Ver y filtrar: admin (y sysadmin).
- *  - Limpiar registros antiguos (según dias_retencion_registros): admin (y sysadmin).
+ *  - Ver, filtrar y limpiar registros antiguos (según dias_retencion_registros): solo sysadmin
+ *    (Análisis Inicial, Roles / Perfiles: la consulta y limpieza de registros LOG es del sysadmin).
+ *  - Esto solo limita la pantalla: Registro::registrar() lo siguen usando todos los módulos.
  * Los registros no se editan: solo se consultan y se limpian.
  */
 class RegistroController extends Controller
@@ -30,7 +31,7 @@ class RegistroController extends Controller
                     [
                         'actions' => ['index', 'view', 'limpiar'],
                         'allow' => true,
-                        'roles' => ['admin'],
+                        'roles' => ['sysadmin'],
                     ],
                 ],
             ],
