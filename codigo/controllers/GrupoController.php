@@ -254,19 +254,46 @@ class GrupoController extends Controller
      */
     public function actionAceptar($id)
     {
-        $invitacion = $this->findInvitacionPropia($id);
-        $invitacion->clase_estado_id = GrupoMiembro::ESTADO_ACTIVO;
-        $invitacion->fecha_alta = new Expression('NOW()');
-        $invitacion->fecha_baja = null;
+        $db = Yii::$app->db;
+        $tx = $db->beginTransaction();
+        try {
+            // Bloquear la cuenta y la invitación: si a la vez se bloquea la cuenta o se acepta su baja,
+            // o se pulsa "Aceptar" dos veces, solo una operación gana y la otra ve el estado nuevo.
+            $db->createCommand('SELECT id FROM {{%usuarios}} WHERE id = :id FOR UPDATE', [':id' => (int)Yii::$app->user->id])->queryScalar();
+            $db->createCommand('SELECT id FROM {{%grupos_miembros}} WHERE id = :id FOR UPDATE', [':id' => (int)$id])->queryScalar();
 
-        if ($invitacion->save()) {
-            Registro::registrar(Registro::CLASE_INFO, 'grupos', 'Invitación aceptada al grupo id ' . $invitacion->grupo_id . '.');
-            Yii::$app->session->setFlash('success', 'Ya formas parte del grupo "' . $invitacion->grupo->nombre . '".');
-            return $this->redirect(['view', 'id' => $invitacion->grupo_id]);
+            if (!GrupoMiembro::cuentaOperativa(Yii::$app->user->id)) {
+                $tx->rollBack();
+                throw new ForbiddenHttpException('Tu cuenta no está operativa.');
+            }
+            $invitacion = $this->findInvitacionPropia($id);
+            $invitacion->clase_estado_id = GrupoMiembro::ESTADO_ACTIVO;
+            $invitacion->fecha_alta = new Expression('NOW()');
+            $invitacion->fecha_baja = null;
+
+            if (!$invitacion->save()) {
+                throw new \RuntimeException('No se pudo guardar la aceptación.');
+            }
+            if (!Registro::registrar(Registro::CLASE_INFO, 'grupos', 'Invitación aceptada al grupo id ' . $invitacion->grupo_id . '.')) {
+                throw new \RuntimeException('No se pudo guardar la auditoría de la aceptación.');
+            }
+            $tx->commit();
+        } catch (\yii\web\HttpException $e) {
+            if ($tx->isActive) {
+                $tx->rollBack();
+            }
+            throw $e;
+        } catch (\Throwable $e) {
+            if ($tx->isActive) {
+                $tx->rollBack();
+            }
+            Yii::error($e->getMessage(), __METHOD__);
+            Yii::$app->session->setFlash('error', 'No se ha podido aceptar la invitación.');
+            return $this->redirect(['invitaciones']);
         }
 
-        Yii::$app->session->setFlash('error', 'No se ha podido aceptar la invitación.');
-        return $this->redirect(['invitaciones']);
+        Yii::$app->session->setFlash('success', 'Ya formas parte del grupo "' . $invitacion->grupo->nombre . '".');
+        return $this->redirect(['view', 'id' => $invitacion->grupo_id]);
     }
 
     /**
