@@ -132,4 +132,28 @@ $soyMiembroActivo = GrupoMiembro::permisoEnGrupo($model->id) !== null;
         ],
     ]) ?>
 
+    <?php if ($esSysadmin || $model->esResponsable()): ?>
+        <?php
+        $candidatos = [];
+        foreach ($model->getGruposMiembros()->with('usuario')->all() as $m) {
+            if ($m->esGestor() && !$model->esResponsable($m->usuario_id) && GrupoMiembro::cuentaOperativa($m->usuario_id)) {
+                $candidatos[$m->usuario_id] = $m->usuario->nick;
+            }
+        }
+        ?>
+        <h2 class="h5 mt-4">Transferir el responsable</h2>
+        <?php if (!$candidatos): ?>
+            <p class="text-muted small">Para transferir el grupo, primero da permiso de gestor (G) a otro integrante activo.</p>
+        <?php else: ?>
+            <?= Html::beginForm(['transferir', 'id' => $model->id], 'post', ['class' => 'd-flex gap-2 align-items-center', 'style' => 'max-width:520px']) ?>
+                <?= Html::dropDownList('usuario_id', null, $candidatos, ['class' => 'form-select']) ?>
+                <?= Html::submitButton('Transferir', [
+                    'class' => 'btn btn-outline-warning',
+                    'data-confirm' => '¿Transferir la responsabilidad del grupo? Seguirás en el grupo como gestor.',
+                ]) ?>
+            <?= Html::endForm() ?>
+            <p class="text-muted small mt-1">El responsable actual sigue en el grupo como gestor. No cambia ningún rol global ni los datos del grupo.</p>
+        <?php endif; ?>
+    <?php endif; ?>
+
 </div>

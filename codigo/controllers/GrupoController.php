@@ -31,6 +31,8 @@ use yii\web\NotFoundHttpException;
  *  - Cambiar permiso / dar de baja / cancelar invitación: gestores G del grupo, o el sysadmin.
  *    El responsable del grupo no se puede cambiar ni dar de baja, y el grupo nunca se queda sin gestor activo.
  *  - Salir del grupo: cualquier miembro activo, salvo el responsable y el último gestor.
+ *  - Transferir el responsable: el responsable actual o el sysadmin, a otro gestor G activo
+ *    con la cuenta confirmada y sin bloqueo. No cambia roles RBAC ni la propiedad de los datos.
  */
 class GrupoController extends Controller
 {
@@ -50,7 +52,7 @@ class GrupoController extends Controller
                     ],
                     [
                         'actions' => ['index', 'view', 'update', 'delete', 'invitar', 'invitaciones', 'aceptar', 'rechazar',
-                            'cambiar-permiso', 'dar-baja', 'salir'],
+                            'cambiar-permiso', 'dar-baja', 'salir', 'transferir'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -65,6 +67,7 @@ class GrupoController extends Controller
                     'cambiar-permiso' => ['POST'],
                     'dar-baja' => ['POST'],
                     'salir' => ['POST'],
+                    'transferir' => ['POST'],
                 ],
             ],
         ]);
@@ -395,6 +398,70 @@ class GrupoController extends Controller
     }
 
     /**
+     * Transfiere la responsabilidad del grupo a otro integrante.
+     * Solo el responsable actual o el sysadmin. El nuevo responsable debe ser miembro activo (A)
+     * con permiso G y la cuenta confirmada y sin bloqueo.
+     * No cambia el rol global RBAC, ni la propiedad de los datos financieros,
+     * ni acepta la baja del antiguo responsable (que sigue siendo miembro G).
+     * @param int $id id del grupo
+     */
+    public function actionTransferir($id)
+    {
+        $nuevoId = (int)$this->request->post('usuario_id');
+        $db = Yii::$app->db;
+
+        $tx = $db->beginTransaction();
+        try {
+            // Bloquear el grupo para que dos transferencias a la vez no se pisen.
+            $db->createCommand('SELECT id FROM {{%grupos}} WHERE id = :id FOR UPDATE', [':id' => (int)$id])->queryScalar();
+            $grupo = $this->findModel($id);
+            $this->comprobarAcceso($grupo, 'transferir');
+
+            $anterior = (int)$grupo->gestor_usuario_id;
+            if ($nuevoId === $anterior) {
+                $tx->rollBack();
+                Yii::$app->session->setFlash('warning', 'Esa persona ya es la responsable del grupo.');
+                return $this->redirect(['view', 'id' => $grupo->id]);
+            }
+
+            $miembro = GrupoMiembro::find()
+                ->where(['grupo_id' => $grupo->id, 'usuario_id' => $nuevoId])
+                ->one();
+            if ($miembro === null || !$miembro->esGestor() || !GrupoMiembro::cuentaOperativa($nuevoId)) {
+                $tx->rollBack();
+                Yii::$app->session->setFlash('error', 'El nuevo responsable debe ser un integrante activo con permiso de gestor (G) y la cuenta confirmada y sin bloqueo.');
+                return $this->redirect(['view', 'id' => $grupo->id]);
+            }
+
+            $grupo->gestor_usuario_id = $nuevoId;
+            if (!$grupo->save(false)) {
+                throw new \RuntimeException('No se pudo guardar el nuevo responsable.');
+            }
+            if (!Registro::registrar(Registro::CLASE_SEGURIDAD, 'grupos',
+                'Responsable del grupo id ' . $grupo->id . ' transferido del usuario id ' . $anterior . ' al usuario id ' . $nuevoId . '.')) {
+                throw new \RuntimeException('No se pudo guardar la auditoría de la transferencia.');
+            }
+            $tx->commit();
+
+            Yii::$app->session->setFlash('success', 'Ahora ' . $miembro->usuario->nick . ' es responsable del grupo.');
+        } catch (NotFoundHttpException $e) {
+            $tx->rollBack();
+            throw $e;
+        } catch (ForbiddenHttpException $e) {
+            $tx->rollBack();
+            throw $e;
+        } catch (\Throwable $e) {
+            if ($tx->isActive) {
+                $tx->rollBack();
+            }
+            Yii::error($e->getMessage(), __METHOD__);
+            Yii::$app->session->setFlash('error', 'No se ha podido transferir la responsabilidad. No se ha cambiado nada.');
+        }
+
+        return $this->redirect(['view', 'id' => $id]);
+    }
+
+    /**
      * Devuelve un mensaje de error si el cambio no se puede hacer, o null si se puede.
      * Reglas: el responsable no se toca, y el grupo no puede quedarse sin gestor activo.
      *
@@ -457,6 +524,7 @@ class GrupoController extends Controller
                 $permitido = $model->puedeGestionarlo();
                 break;
             case 'borrar':
+            case 'transferir':
                 $permitido = $model->esResponsable();
                 break;
             default:
