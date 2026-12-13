@@ -15,6 +15,7 @@ use yii\web\NotFoundHttpException;
 /**
  * Copias de seguridad de la base de datos (solo sysadmin).
  *  - Crear: ejecuta mysqldump y guarda un .sql en runtime/copias-seguridad.
+ *    La copia no incluye el nombre de la base de datos: para recuperarla hay que elegir la BD destino.
  *  - Listar, descargar y borrar copias.
  * La ruta de mysqldump se puede cambiar en config/params.php con la clave 'mysqldump'.
  * Por defecto se usa la de XAMPP en Mac y, si no existe, "mysqldump" del sistema.
@@ -93,12 +94,16 @@ class CopiaSeguridadController extends Controller
             '--host=' . $host,
             '--user=' . $db->username,
             '--single-transaction',
+            '--skip-routines',
+            '--skip-events',
             '--default-character-set=utf8mb4',
-            '--databases', $nombreBd,
         ];
         if ($puerto) {
             $comando[] = '--port=' . $puerto;
         }
+        // Sin --databases: el .sql no lleva CREATE DATABASE ni USE, así que se puede
+        // recuperar en cualquier base de datos (por ejemplo, una de pruebas) sin pisar la de trabajo.
+        $comando[] = $nombreBd;
 
         // La contraseña va por variable de entorno, no en el comando.
         $entorno = array_merge(getenv(), ['MYSQL_PWD' => (string)$db->password]);
