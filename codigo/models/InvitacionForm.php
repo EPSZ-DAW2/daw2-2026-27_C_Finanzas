@@ -98,30 +98,62 @@ class InvitacionForm extends Model
             return false;
         }
 
-        $miembro = GrupoMiembro::findOne(['grupo_id' => $this->grupoId, 'usuario_id' => $this->_usuarioInvitado->id]);
-        if ($miembro === null) {
-            $miembro = new GrupoMiembro([
-                'grupo_id' => $this->grupoId,
-                'usuario_id' => $this->_usuarioInvitado->id,
-            ]);
-        }
+        $db = Yii::$app->db;
+        $tx = $db->beginTransaction();
+        try {
+            // Bloquear la cuenta invitada y volver a comprobar su estado: si se acepta su baja
+            // o se bloquea a la vez que se invita, la invitación no se crea.
+            $usuario = Usuario::findBySql(
+                'SELECT * FROM ' . Usuario::tableName() . ' WHERE id = :id FOR UPDATE',
+                [':id' => (int)$this->_usuarioInvitado->id]
+            )->one();
+            if ($usuario === null || $usuario->bajaAceptada || (int)$usuario->bloqueado !== Usuario::BLOQUEADO_NO) {
+                $tx->rollBack();
+                $this->addError('usuario', 'Ese usuario ya no se puede invitar (está bloqueado o dado de baja).');
+                return false;
+            }
 
-        // Nueva invitación, o reinvitación de alguien que estaba de baja.
-        $miembro->clase_permiso_id = $this->permiso;
-        $miembro->clase_estado_id = GrupoMiembro::ESTADO_INVITADO;
-        $miembro->fecha_invitacion = new Expression('NOW()');
-        $miembro->fecha_alta = null;
-        $miembro->fecha_baja = null;
+            $miembro = GrupoMiembro::findOne(['grupo_id' => $this->grupoId, 'usuario_id' => $usuario->id]);
+            if ($miembro !== null && $miembro->clase_estado_id !== GrupoMiembro::ESTADO_BAJA) {
+                $tx->rollBack();
+                $this->addError('usuario', 'Ese usuario ya es miembro o ya tiene una invitación pendiente en este grupo.');
+                return false;
+            }
+            if ($miembro === null) {
+                $miembro = new GrupoMiembro([
+                    'grupo_id' => $this->grupoId,
+                    'usuario_id' => $usuario->id,
+                ]);
+            }
 
-        if (!$miembro->save()) {
-            $this->addErrors($miembro->getErrors());
+            // Nueva invitación, o reinvitación de alguien que estaba de baja.
+            $miembro->clase_permiso_id = $this->permiso;
+            $miembro->clase_estado_id = GrupoMiembro::ESTADO_INVITADO;
+            $miembro->fecha_invitacion = new Expression('NOW()');
+            $miembro->fecha_alta = null;
+            $miembro->fecha_baja = null;
+
+            if (!$miembro->save()) {
+                $tx->rollBack();
+                $this->addErrors($miembro->getErrors());
+                return false;
+            }
+
+            if (!Registro::registrar(Registro::CLASE_INFO, 'grupos',
+                'Invitación al grupo id ' . $this->grupoId . ' para el usuario id ' . $usuario->id
+                . ' con permiso ' . $this->permiso . '.')) {
+                throw new \RuntimeException('No se pudo guardar la auditoría de la invitación.');
+            }
+            $tx->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($tx->isActive) {
+                $tx->rollBack();
+            }
+            Yii::error($e->getMessage(), __METHOD__);
+            $this->addError('usuario', 'No se ha podido enviar la invitación.');
             return false;
         }
-
-        Registro::registrar(Registro::CLASE_INFO, 'grupos',
-            'Invitación al grupo id ' . $this->grupoId . ' para el usuario id ' . $this->_usuarioInvitado->id
-            . ' con permiso ' . $this->permiso . '.');
-        return true;
     }
 
     /** @return Usuario|null */

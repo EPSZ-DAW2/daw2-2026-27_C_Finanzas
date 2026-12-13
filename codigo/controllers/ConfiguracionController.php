@@ -13,8 +13,10 @@ use yii\web\NotFoundHttpException;
 
 /**
  * Parámetros globales de la aplicación (tabla configuraciones).
- *  - Ver y editar valores: admin (y sysadmin, que hereda de admin).
- *  - Crear y borrar parámetros: solo sysadmin.
+ *  - Ver, editar, crear y borrar parámetros: solo sysadmin
+ *    (Análisis Inicial, Roles / Perfiles: la configuración de parámetros globales es del sysadmin).
+ *  - Esto solo limita la pantalla: los métodos de lectura de Configuracion (getValor, getEntero...)
+ *    los siguen usando el login, el registro y el resto de módulos con normalidad.
  */
 class ConfiguracionController extends Controller
 {
@@ -25,14 +27,9 @@ class ConfiguracionController extends Controller
                 'class' => AccessControl::class,
                 'rules' => [
                     [
-                        'actions' => ['create', 'delete'],
+                        'actions' => ['index', 'update', 'create', 'delete'],
                         'allow' => true,
                         'roles' => ['sysadmin'],
-                    ],
-                    [
-                        'actions' => ['index', 'update'],
-                        'allow' => true,
-                        'roles' => ['admin'],
                     ],
                 ],
             ],

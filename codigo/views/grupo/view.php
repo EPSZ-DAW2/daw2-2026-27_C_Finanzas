@@ -1,6 +1,7 @@
 <?php
 
 use app\models\GrupoMiembro;
+use app\models\ResumenFinanciero;
 use yii\grid\GridView;
 use yii\helpers\Html;
 use yii\widgets\DetailView;
@@ -67,6 +68,51 @@ $soyMiembroActivo = GrupoMiembro::permisoEnGrupo($model->id) !== null;
         ],
     ]) ?>
 
+    <h2 class="h4 mt-4">Resumen de este mes</h2>
+
+    <?php
+    // Usa el motor común de cálculo de C1 (ResumenFinanciero, de Daniela).
+    // Solo para miembros activos: el motor rechaza a quien no es miembro (por ejemplo, el sysadmin).
+    $resumen = null;
+    $saldo = null;
+    if ($soyMiembroActivo) {
+        try {
+            [$desdeMes, $hastaMes] = ResumenFinanciero::rangoMes();
+            $resumen = ResumenFinanciero::totales(Yii::$app->user->id, $model->id, $desdeMes, $hastaMes);
+            $saldo = ResumenFinanciero::saldoTotal(Yii::$app->user->id, $model->id);
+        } catch (\Throwable $e) {
+            Yii::warning('Resumen del grupo ' . $model->id . ' no disponible: ' . $e->getMessage(), __METHOD__);
+            $resumen = null;
+        }
+    }
+    $fmt = Yii::$app->formatter;
+    ?>
+    <?php if (!$soyMiembroActivo): ?>
+        <p class="text-muted">Solo los miembros del grupo ven su resumen financiero.</p>
+    <?php elseif ($resumen === null): ?>
+        <p class="text-muted">El resumen no está disponible en este momento.</p>
+    <?php else: ?>
+        <div class="row g-2 mb-2">
+            <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Ingresos del mes</div>
+                <div class="fs-5 importe-ingreso"><?= $fmt->asCurrency($resumen['ingresos'], $model->divisa) ?></div>
+            </div></div></div>
+            <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Gastos del mes</div>
+                <div class="fs-5 importe-gasto"><?= $fmt->asCurrency($resumen['gastos'], $model->divisa) ?></div>
+            </div></div></div>
+            <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Balance del mes</div>
+                <div class="fs-5 <?= $resumen['balance'] < 0 ? 'importe-gasto' : 'importe-ingreso' ?>"><?= $fmt->asCurrency($resumen['balance'], $model->divisa) ?></div>
+            </div></div></div>
+            <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Saldo de las cuentas</div>
+                <div class="fs-5"><?= $fmt->asCurrency($saldo, $model->divisa) ?></div>
+            </div></div></div>
+        </div>
+        <p class="text-muted small"><?= (int)$resumen['movimientos'] ?> movimientos entre el <?= $fmt->asDate($desdeMes) ?> y el <?= $fmt->asDate($hastaMes) ?>.</p>
+    <?php endif; ?>
+
     <h2 class="h4 mt-4">Integrantes</h2>
 
     <?= GridView::widget([
@@ -131,5 +177,29 @@ $soyMiembroActivo = GrupoMiembro::permisoEnGrupo($model->id) !== null;
             ],
         ],
     ]) ?>
+
+    <?php if ($esSysadmin || $model->esResponsable()): ?>
+        <?php
+        $candidatos = [];
+        foreach ($model->getGruposMiembros()->with('usuario')->all() as $m) {
+            if ($m->esGestor() && !$model->esResponsable($m->usuario_id) && GrupoMiembro::cuentaOperativa($m->usuario_id)) {
+                $candidatos[$m->usuario_id] = $m->usuario->nick;
+            }
+        }
+        ?>
+        <h2 class="h5 mt-4">Transferir el responsable</h2>
+        <?php if (!$candidatos): ?>
+            <p class="text-muted small">Para transferir el grupo, primero da permiso de gestor (G) a otro integrante activo.</p>
+        <?php else: ?>
+            <?= Html::beginForm(['transferir', 'id' => $model->id], 'post', ['class' => 'd-flex gap-2 align-items-center', 'style' => 'max-width:520px']) ?>
+                <?= Html::dropDownList('usuario_id', null, $candidatos, ['class' => 'form-select']) ?>
+                <?= Html::submitButton('Transferir', [
+                    'class' => 'btn btn-outline-warning',
+                    'data-confirm' => '¿Transferir la responsabilidad del grupo? Seguirás en el grupo como gestor.',
+                ]) ?>
+            <?= Html::endForm() ?>
+            <p class="text-muted small mt-1">El responsable actual sigue en el grupo como gestor. No cambia ningún rol global ni los datos del grupo.</p>
+        <?php endif; ?>
+    <?php endif; ?>
 
 </div>

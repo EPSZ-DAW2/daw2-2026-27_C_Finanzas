@@ -6,6 +6,7 @@ namespace app\controllers;
 
 use Yii;
 use app\models\Usuario;
+use app\models\GrupoMiembro;
 use app\models\UsuarioSearch;
 use app\models\Configuracion;
 use app\models\Registro;
@@ -505,7 +506,8 @@ class UsuarioController extends Controller
                         // Política conservadora: resolver antes cualquier responsabilidad de grupo.
                         if ($model->getGruposGestionados()->exists()
                             || $model->getGrupoMiembros()->andWhere([
-                                'clase_permiso_id' => 'G', 'clase_estado_id' => 'A',
+                                'clase_permiso_id' => GrupoMiembro::PERMISO_GESTOR,
+                                'clase_estado_id' => GrupoMiembro::ESTADO_ACTIVO,
                             ])->exists()) {
                             $tx->rollBack();
                             Yii::$app->session->setFlash('error', 'No se puede aceptar la baja. Resuelve primero las responsabilidades de gestión de grupos.');
@@ -568,6 +570,12 @@ class UsuarioController extends Controller
                 throw new \RuntimeException('No se pudo actualizar la cuenta.');
             }
             $texto = $mensaje . ' Usuario afectado ID ' . $usuarioId . '.';
+            if ($accion === 'aceptar-baja' && isset($fechaSolicitud)) {
+                // C1 (Inass): cancelar invitaciones pendientes y pasar pertenencias L/C a B, en esta misma transacción.
+                $cierre = GrupoMiembro::cerrarPertenenciasPorBaja($usuarioId);
+                $texto .= ' Invitaciones canceladas: ' . $cierre['invitaciones']
+                    . '. Pertenencias a grupos pasadas a baja: ' . $cierre['pertenencias'] . '.';
+            }
             if ($accion === 'bloquear' || in_array($accion, ['aceptar-baja', 'rechazar-baja'], true)) {
                 $texto .= ' Motivo: ' . $motivo;
             }
