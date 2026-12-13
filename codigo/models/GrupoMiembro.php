@@ -16,6 +16,9 @@ use Yii;
  *   GrupoMiembro::idsGruposDelUsuario(null, GrupoMiembro::PERMISO_COLABORADOR) -> solo donde puede colaborar.
  * Si no se pasa $usuarioId se usa el usuario conectado. Un invitado (sin sesión) no tiene permisos.
  * Solo cuentan los miembros con estado A (Activo): I (invitado pendiente) y B (baja) no tienen permisos.
+ * Además la cuenta del usuario debe estar operativa (confirmada y sin bloqueo): una cuenta bloqueada
+ * o dada de baja no ejerce permisos de grupo. Al desbloquearla, recupera sus permisos.
+ *   GrupoMiembro::idsUsuariosActivosDelGrupo($grupoId) -> destinatarios válidos de avisos del grupo.
  *
  * @property int $id Identificador único de la pertenencia al grupo.
  * @property int $grupo_id Identificador del grupo compartido relacionado.
@@ -234,7 +237,8 @@ class GrupoMiembro extends \yii\db\ActiveRecord
 
     /**
      * Devuelve el permiso ('L', 'C' o 'G') del usuario en el grupo,
-     * o null si no es miembro activo (no existe, está invitado pendiente o de baja).
+     * o null si no es miembro activo (no existe, está invitado pendiente o de baja)
+     * o si su cuenta no está operativa (bloqueada, sin confirmar o dada de baja).
      *
      * @param int $grupoId
      * @param int|null $usuarioId Si es null, el usuario conectado.
@@ -249,12 +253,11 @@ class GrupoMiembro extends \yii\db\ActiveRecord
         $grupoId = (int)$grupoId;
 
         if (!isset(self::$cachePermisos[$usuarioId]) || !array_key_exists($grupoId, self::$cachePermisos[$usuarioId])) {
-            $permiso = static::find()
-                ->select('clase_permiso_id')
-                ->where([
-                    'grupo_id' => $grupoId,
-                    'usuario_id' => $usuarioId,
-                    'clase_estado_id' => self::ESTADO_ACTIVO,
+            $permiso = self::consultaPertenenciasValidas()
+                ->select('gm.clase_permiso_id')
+                ->andWhere([
+                    'gm.grupo_id' => $grupoId,
+                    'gm.usuario_id' => $usuarioId,
                 ])
                 ->scalar();
             self::$cachePermisos[$usuarioId][$grupoId] = ($permiso === false) ? null : $permiso;
@@ -326,12 +329,11 @@ class GrupoMiembro extends \yii\db\ActiveRecord
             }
         }
 
-        $ids = static::find()
-            ->select('grupo_id')
-            ->where([
-                'usuario_id' => $usuarioId,
-                'clase_estado_id' => self::ESTADO_ACTIVO,
-                'clase_permiso_id' => $permisosValidos,
+        $ids = self::consultaPertenenciasValidas()
+            ->select('gm.grupo_id')
+            ->andWhere([
+                'gm.usuario_id' => $usuarioId,
+                'gm.clase_permiso_id' => $permisosValidos,
             ])
             ->column();
 
@@ -339,21 +341,83 @@ class GrupoMiembro extends \yii\db\ActiveRecord
     }
 
     /**
-     * Número de gestores (G) activos que tiene un grupo.
-     * Sirve para no dejar un grupo sin gestor al cambiar permisos o dar de baja.
+     * Número de gestores (G) activos y con la cuenta operativa que tiene un grupo.
+     * Sirve para no dejar un grupo sin gestor operativo al cambiar permisos o dar de baja.
      *
      * @param int $grupoId
      * @return int
      */
     public static function contarGestoresActivos($grupoId)
     {
-        return (int)static::find()
-            ->where([
-                'grupo_id' => (int)$grupoId,
-                'clase_permiso_id' => self::PERMISO_GESTOR,
-                'clase_estado_id' => self::ESTADO_ACTIVO,
+        return (int)self::consultaPertenenciasValidas()
+            ->andWhere([
+                'gm.grupo_id' => (int)$grupoId,
+                'gm.clase_permiso_id' => self::PERMISO_GESTOR,
             ])
             ->count();
+    }
+
+    /**
+     * Ids de los usuarios que pueden recibir avisos de un grupo: pertenencia activa (A)
+     * y cuenta operativa. Para alertas compartidas de C2 y C4.
+     *
+     * @param int $grupoId
+     * @param string $permisoMinimo 'L' (por defecto), 'C' o 'G'.
+     * @return int[]
+     */
+    public static function idsUsuariosActivosDelGrupo($grupoId, $permisoMinimo = self::PERMISO_LECTURA)
+    {
+        if (!isset(self::NIVELES_PERMISO[$permisoMinimo])) {
+            return [];
+        }
+        $permisosValidos = array_keys(array_filter(self::NIVELES_PERMISO, function ($nivel) use ($permisoMinimo) {
+            return $nivel >= self::NIVELES_PERMISO[$permisoMinimo];
+        }));
+
+        $ids = self::consultaPertenenciasValidas()
+            ->select('gm.usuario_id')
+            ->andWhere([
+                'gm.grupo_id' => (int)$grupoId,
+                'gm.clase_permiso_id' => $permisosValidos,
+            ])
+            ->column();
+
+        return array_map('intval', $ids);
+    }
+
+    /**
+     * Indica si la cuenta de un usuario está operativa: confirmada y sin ningún bloqueo
+     * (ni por intentos, ni administrativo, ni baja aceptada).
+     * Una cuenta bloqueada conserva sus pertenencias y recupera sus permisos al desbloquearse.
+     *
+     * @param int $usuarioId
+     * @return bool
+     */
+    public static function cuentaOperativa($usuarioId)
+    {
+        return Usuario::find()->where([
+            'id' => (int)$usuarioId,
+            'bloqueado' => Usuario::BLOQUEADO_NO,
+            'confirmado' => Usuario::CONFIRMADO_SI,
+        ])->exists();
+    }
+
+    /**
+     * Consulta común: pertenencias activas (A) de usuarios con la cuenta operativa.
+     * Alias: gm = grupos_miembros, u = usuarios.
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    protected static function consultaPertenenciasValidas()
+    {
+        return static::find()
+            ->alias('gm')
+            ->innerJoin(['u' => Usuario::tableName()], 'u.id = gm.usuario_id')
+            ->where([
+                'gm.clase_estado_id' => self::ESTADO_ACTIVO,
+                'u.bloqueado' => Usuario::BLOQUEADO_NO,
+                'u.confirmado' => Usuario::CONFIRMADO_SI,
+            ]);
     }
 
     /* --- Atajos sobre una fila concreta (para vistas y listados) --- */
