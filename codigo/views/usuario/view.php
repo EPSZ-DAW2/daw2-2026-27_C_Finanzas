@@ -1,0 +1,676 @@
+<?php
+
+/** @var yii\web\View $this */
+/** @var app\models\Usuario $model */
+/** @var yii\rbac\Role[] $roles */
+/** @var bool $puedeGestionar */
+
+use app\models\Usuario;
+use yii\helpers\Html;
+use yii\widgets\DetailView;
+
+$this->title = 'Detalle del usuario';
+$this->params['breadcrumbs'][] = [
+    'label' => 'Gestión de usuarios',
+    'url' => ['index'],
+];
+$this->params['breadcrumbs'][] = $model->nick;
+
+// Estados de acceso y solicitudes de baja.
+$confirmado = (int) $model->confirmado === Usuario::CONFIRMADO_SI;
+$bloqueado = (int) $model->bloqueado !== Usuario::BLOQUEADO_NO;
+
+$bajaAceptada = $model->bajaAceptada;
+$bajaPendiente = $model->bajaPendiente;
+
+// Estado principal de la cuenta.
+if ($bajaAceptada) {
+    $estado = 'Cuenta dada de baja';
+    $colorEstado = 'secondary';
+} elseif ($bloqueado) {
+    $estado = 'Cuenta bloqueada';
+    $colorEstado = 'danger';
+} else {
+    $estado = $confirmado
+        ? 'Cuenta activa y confirmada'
+        : 'Pendiente de validación';
+
+    $colorEstado = $confirmado ? 'success' : 'warning';
+}
+
+$nombre = $model->nombreCompleto ?: $model->nick;
+
+$iniciales = mb_strtoupper(
+    mb_substr(trim($model->nombre ?? ''), 0, 1)
+    . mb_substr(trim($model->apellidos ?? ''), 0, 1)
+);
+
+if ($iniciales === '') {
+    $iniciales = mb_strtoupper(mb_substr($model->nick, 0, 2));
+}
+
+$etiquetasRoles = [
+    'normal' => 'Normal',
+    'gestor' => 'Gestor',
+    'admin' => 'Administrador',
+    'sysadmin' => 'Administrador del sistema',
+];
+
+$nombresRoles = [];
+
+foreach ($roles as $rol) {
+    $nombresRoles[] = $etiquetasRoles[$rol->name] ?? $rol->name;
+}
+
+$textoRoles = $nombresRoles
+    ? implode(', ', $nombresRoles)
+    : 'Sin rol asignado';
+
+$opcionesDetalle = [
+    'class' => 'table table-borderless align-middle mb-0',
+];
+
+// Validar los motivos antes de confirmar la resolución de una baja.
+if ($bajaPendiente && $puedeGestionar) {
+    $this->registerJs(<<<'JS'
+    const formulariosBaja = [
+        ['form-aceptar-baja', '¿Aceptar la baja y desactivar esta cuenta?'],
+        ['form-rechazar-baja', '¿Rechazar esta solicitud de baja?']
+    ];
+
+    formulariosBaja.forEach(function ([id, mensaje]) {
+        const formulario = document.getElementById(id);
+        if (!formulario) return;
+
+        const motivo = formulario.querySelector('textarea[name="motivo"]');
+        if (!motivo) return;
+
+        function validarMotivo() {
+            const longitud = Array.from(motivo.value.trim()).length;
+            motivo.setCustomValidity(longitud < 1 || longitud > 500
+                ? 'Indica un motivo de resolución de 1 a 500 caracteres.'
+                : '');
+        }
+
+        motivo.addEventListener('input', validarMotivo);
+        formulario.addEventListener('submit', function (event) {
+            validarMotivo();
+            if (!formulario.reportValidity()) {
+                event.preventDefault();
+                return;
+            }
+            if (!window.confirm(mensaje)) {
+                event.preventDefault();
+            }
+        });
+    });
+JS);
+}
+
+?>
+
+<div class="usuario-view py-4">
+
+    <!-- CABECERA -->
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+        <div>
+            <p class="text-body-secondary small fw-semibold mb-2">
+                ADMINISTRACIÓN
+            </p>
+
+            <h1 class="h2 fw-bold mb-2">
+                <?= Html::encode($this->title) ?>
+            </h1>
+
+            <p class="text-body-secondary mb-0">
+                Información y estado de la cuenta.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <?php if ($puedeGestionar && !$bajaAceptada): ?>
+
+                <?= Html::a('Editar usuario', [
+                    'update',
+                    'id' => $model->id,
+                ], [
+                    'class' => 'btn login-btn text-white fw-semibold',
+                ]) ?>
+
+            <?php endif; ?>
+
+            <?= Html::a('← Volver al listado', ['index'], [
+                'class' => 'btn btn-outline-secondary',
+            ]) ?>
+
+        </div>
+
+    </div>
+
+    <!-- IDENTIFICACIÓN DEL USUARIO -->
+
+    <section class="card shadow-sm mb-4">
+
+        <div class="card-body p-4 d-flex flex-wrap align-items-center gap-3">
+
+            <div class="rounded-circle text-white d-flex align-items-center justify-content-center fs-4 fw-bold flex-shrink-0"
+                 style="width:64px;height:64px;background-color:var(--cf-primario-oscuro,#17564A)"
+                 aria-hidden="true">
+
+                <?= Html::encode($iniciales) ?>
+
+            </div>
+
+            <div class="flex-grow-1">
+
+                <h2 class="h4 fw-bold mb-1 text-break">
+                    <?= Html::encode($nombre) ?>
+                </h2>
+
+                <p class="text-body-secondary mb-2">
+                    <?= Html::encode('@' . $model->nick . ' · ID ' . $model->id) ?>
+                </p>
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    <span class="badge text-bg-<?= $colorEstado ?>">
+                        <?= Html::encode($estado) ?>
+                    </span>
+
+                    <?php if ($bajaPendiente): ?>
+
+                        <span class="badge text-bg-warning">
+                            Solicitud de baja pendiente
+                        </span>
+
+                    <?php endif; ?>
+
+                </div>
+
+            </div>
+
+            <span class="fw-semibold text-break">
+                <?= Html::encode($textoRoles) ?>
+            </span>
+
+        </div>
+
+    </section>
+
+    <!-- DATOS PERSONALES Y SEGURIDAD -->
+
+    <div class="row g-4 mb-4">
+
+        <div class="col-lg-6">
+
+            <section class="card h-100 shadow-sm">
+
+                <div class="card-body p-4">
+
+                    <h2 class="h5 fw-bold mb-3">
+                        Datos personales
+                    </h2>
+
+                    <?= DetailView::widget([
+                        'model' => $model,
+                        'options' => $opcionesDetalle,
+                        'attributes' => [
+                            'id',
+                            'nombre',
+                            'apellidos',
+                            'email:text:Correo electrónico',
+                            'nick:text:Nombre de usuario',
+                        ],
+                    ]) ?>
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <div class="col-lg-6">
+
+            <section class="card h-100 shadow-sm">
+
+                <div class="card-body p-4">
+
+                    <h2 class="h5 fw-bold mb-3">
+                        Seguridad y acceso
+                    </h2>
+
+                    <?= DetailView::widget([
+                        'model' => $model,
+                        'options' => $opcionesDetalle,
+                        'attributes' => [
+                            [
+                                'label' => 'Roles asignados',
+                                'value' => $textoRoles,
+                            ],
+                            [
+                                'label' => 'Confirmación',
+                                'value' => $confirmado
+                                    ? 'Confirmada'
+                                    : 'Pendiente',
+                            ],
+                            [
+                                'label' => 'Estado de acceso',
+                                'value' => $bajaAceptada
+                                    ? 'Cuenta dada de baja'
+                                    : $model->estadoBloqueoNombre,
+                            ],
+                            'num_accesos:integer:Intentos fallidos',
+                            [
+                                'attribute' => 'fecha_bloqueo',
+                                'label' => $bajaAceptada
+                                    ? 'Fecha de aceptación de baja'
+                                    : 'Fecha de bloqueo',
+                                'value' => $model->fecha_bloqueo
+                                    ?: 'Sin fecha de bloqueo',
+                            ],
+                            [
+                                'attribute' => 'notas_bloqueo',
+                                'value' => $model->notas_bloqueo
+                                    ?: 'Sin motivo registrado',
+                                'format' => 'ntext',
+                            ],
+                        ],
+                    ]) ?>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </div>
+
+    <!-- INFORMACIÓN DE REGISTRO Y ACTIVIDAD -->
+
+    <section class="card shadow-sm mb-4">
+
+        <div class="card-body p-4">
+
+            <h2 class="h5 fw-bold mb-3">
+                Información de registro y actividad
+            </h2>
+
+            <?= DetailView::widget([
+                'model' => $model,
+                'options' => $opcionesDetalle,
+                'attributes' => [
+                    [
+                        'attribute' => 'fecha_registro',
+                        'value' => $model->fecha_registro
+                            ?: 'Sin fecha registrada',
+                    ],
+                    [
+                        'attribute' => 'fecha_acceso',
+                        'value' => $model->fecha_acceso
+                            ?: 'Sin accesos registrados',
+                    ],
+                    [
+                        'attribute' => 'fecha_baja_solicitada',
+                        'value' => $bajaAceptada
+                            ? 'Solicitud resuelta: baja aceptada'
+                            : ($model->fecha_baja_solicitada
+                                ?: 'Sin solicitud pendiente'),
+                    ],
+                ],
+            ]) ?>
+
+        </div>
+
+    </section>
+
+    <!-- GESTIÓN ADMINISTRATIVA DE SOLICITUDES DE BAJA -->
+
+    <?php if ($bajaPendiente || $bajaAceptada): ?>
+
+        <section class="card shadow-sm mb-4 <?= $bajaPendiente
+            ? 'border-warning'
+            : 'border-secondary' ?>">
+
+            <div class="card-body p-4">
+
+                <h2 class="h5 fw-bold mb-3">
+                    Gestión de solicitud de baja
+                </h2>
+
+                <?php if ($bajaAceptada): ?>
+
+                    <!-- BAJA ACEPTADA -->
+
+                    <div class="alert alert-secondary mb-3">
+
+                        <strong>Baja aceptada</strong>
+
+                        <p class="mb-0 mt-2">
+                            La cuenta ha sido desactivada
+                            administrativamente. Sus datos
+                            financieros se conservan.
+                        </p>
+
+                    </div>
+
+                    <p class="mb-2">
+
+                        <strong>Fecha de resolución:</strong>
+
+                        <?= Html::encode(
+                            $model->fecha_bloqueo
+                                ?: 'Sin fecha registrada'
+                        ) ?>
+
+                    </p>
+
+                    <p class="text-body-secondary small mb-0">
+                        Consulta el registro de auditoría para
+                        conocer el motivo de la resolución.
+                    </p>
+
+                <?php elseif ($bajaPendiente): ?>
+
+                    <!-- SOLICITUD PENDIENTE -->
+
+                    <div class="alert alert-warning mb-4">
+
+                        <strong>
+                            Solicitud pendiente de resolución
+                        </strong>
+
+                        <p class="mb-0 mt-2">
+                            El usuario ha solicitado la baja
+                            de su cuenta. Debe revisarse antes
+                            de desactivar su acceso.
+                        </p>
+
+                    </div>
+
+                    <p class="mb-2">
+
+                        <strong>Fecha de solicitud:</strong>
+
+                        <?= Html::encode(
+                            $model->fecha_baja_solicitada
+                        ) ?>
+
+                    </p>
+
+                    <p class="mb-4">
+
+                        <strong>Estado:</strong>
+
+                        <span class="badge text-bg-warning">
+                            Pendiente
+                        </span>
+
+                    </p>
+
+                    <?php if ($puedeGestionar): ?>
+
+                        <div class="row g-4">
+
+                            <!-- ACEPTAR SOLICITUD -->
+
+                            <div class="col-lg-6">
+
+                                <div class="border rounded-3 p-3 h-100">
+
+                                    <h3 class="h6 fw-bold">
+                                        Aceptar solicitud
+                                    </h3>
+
+                                    <p class="small text-body-secondary">
+                                        Desactiva el acceso del usuario
+                                        sin eliminar sus movimientos
+                                        ni sus datos financieros.
+                                    </p>
+
+                                    <?= Html::beginForm([
+                                        'aceptar-baja',
+                                        'id' => $model->id,
+                                    ], 'post', ['id' => 'form-aceptar-baja']) ?>
+
+                                    <?= Html::label(
+                                        'Motivo de la aceptación',
+                                        'motivo-aceptacion',
+                                        ['class' => 'form-label']
+                                    ) ?>
+
+                                    <?= Html::textarea('motivo', '', [
+                                        'id' => 'motivo-aceptacion',
+                                        'class' => 'form-control mb-3',
+                                        'rows' => 3,
+                                        'maxlength' => 500,
+                                        'required' => true,
+                                        'placeholder' =>
+                                            'Indica el motivo de la aceptación.',
+                                    ]) ?>
+
+                                    <?= Html::submitButton(
+                                        'Aceptar baja',
+                                        [
+                                            'class' => 'btn login-btn text-white',
+                                        ]
+                                    ) ?>
+
+                                    <?= Html::endForm() ?>
+
+                                </div>
+
+                            </div>
+
+                            <!-- RECHAZAR SOLICITUD -->
+
+                            <div class="col-lg-6">
+
+                                <div class="border rounded-3 p-3 h-100">
+
+                                    <h3 class="h6 fw-bold">
+                                        Rechazar solicitud
+                                    </h3>
+
+                                    <p class="small text-body-secondary">
+                                        Cancela la solicitud de baja
+                                        sin modificar el estado de
+                                        acceso anterior de la cuenta.
+                                    </p>
+
+                                    <?= Html::beginForm([
+                                        'rechazar-baja',
+                                        'id' => $model->id,
+                                    ], 'post', ['id' => 'form-rechazar-baja']) ?>
+
+                                    <?= Html::label(
+                                        'Motivo del rechazo',
+                                        'motivo-rechazo',
+                                        ['class' => 'form-label']
+                                    ) ?>
+
+                                    <?= Html::textarea('motivo', '', [
+                                        'id' => 'motivo-rechazo',
+                                        'class' => 'form-control mb-3',
+                                        'rows' => 3,
+                                        'maxlength' => 500,
+                                        'required' => true,
+                                        'placeholder' =>
+                                            'Indica el motivo del rechazo.',
+                                    ]) ?>
+
+                                    <?= Html::submitButton(
+                                        'Rechazar baja',
+                                        [
+                                            'class' => 'btn btn-outline-danger',
+                                        ]
+                                    ) ?>
+
+                                    <?= Html::endForm() ?>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <p class="small text-body-secondary mt-4 mb-0">
+                            Ambas operaciones quedan registradas
+                            en la auditoría. Los usuarios con
+                            responsabilidades de gestión en grupos
+                            deberán resolverlas antes de tramitar
+                            su baja.
+                        </p>
+
+                    <?php else: ?>
+
+                        <p class="text-body-secondary mb-0">
+                            No tienes autorización para resolver
+                            la solicitud de esta cuenta.
+                        </p>
+
+                    <?php endif; ?>
+
+                <?php endif; ?>
+
+            </div>
+
+        </section>
+
+    <?php endif; ?>
+
+    <!-- ACCIONES ADMINISTRATIVAS -->
+
+    <section class="card shadow-sm mb-4">
+
+        <div class="card-body p-4">
+
+            <h2 class="h5 fw-bold mb-2">
+                Acciones administrativas
+            </h2>
+
+            <?php if ($bajaAceptada): ?>
+
+                <div class="alert alert-secondary mb-0">
+
+                    <strong>Cuenta dada de baja.</strong>
+
+                    <p class="mb-0 mt-1">
+                        La solicitud de baja ha sido aceptada.
+                        Esta cuenta no puede reactivarse mediante
+                        un desbloqueo ordinario.
+                    </p>
+
+                </div>
+
+            <?php elseif (!$puedeGestionar): ?>
+
+                <p class="text-body-secondary mb-0">
+                    Esta cuenta está protegida frente a
+                    modificaciones administrativas desde tu sesión.
+                </p>
+
+            <?php else: ?>
+
+                <p class="text-body-secondary small">
+                    Las operaciones quedan registradas en la
+                    auditoría. Confirmar una cuenta no elimina
+                    un bloqueo existente.
+                </p>
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+
+                    <?= Html::a('Restablecer credenciales', [
+                        'restablecer-password',
+                        'id' => $model->id,
+                    ], [
+                        'class' => 'btn btn-outline-primary',
+                    ]) ?>
+
+                    <?php if (!$confirmado): ?>
+
+                        <?= Html::beginForm([
+                            'confirmar',
+                            'id' => $model->id,
+                        ], 'post') ?>
+
+                        <?= Html::submitButton('Confirmar cuenta', [
+                            'class' => 'btn login-btn text-white',
+                            'data-confirm' => '¿Confirmar esta cuenta?',
+                        ]) ?>
+
+                        <?= Html::endForm() ?>
+
+                    <?php endif; ?>
+
+                    <?php if ($bloqueado): ?>
+
+                        <?= Html::beginForm([
+                            'desbloquear',
+                            'id' => $model->id,
+                        ], 'post') ?>
+
+                        <?= Html::submitButton('Desbloquear cuenta', [
+                            'class' => 'btn btn-outline-success',
+                            'data-confirm' => '¿Desbloquear esta cuenta?',
+                        ]) ?>
+
+                        <?= Html::endForm() ?>
+
+                    <?php endif; ?>
+
+                </div>
+
+                <?php if ((int) $model->bloqueado !== Usuario::BLOQUEADO_ADMIN): ?>
+
+                    <div class="border rounded-3 p-3">
+
+                        <h3 class="h6 fw-semibold">
+                            Bloqueo administrativo
+                        </h3>
+
+                        <?= Html::beginForm([
+                            'bloquear',
+                            'id' => $model->id,
+                        ], 'post') ?>
+
+                        <?= Html::label(
+                            'Motivo del bloqueo',
+                            'motivo-bloqueo',
+                            ['class' => 'form-label']
+                        ) ?>
+
+                        <?= Html::textarea('motivo', '', [
+                            'id' => 'motivo-bloqueo',
+                            'class' => 'form-control mb-3',
+                            'rows' => 3,
+                            'maxlength' => 500,
+                            'required' => true,
+                            'placeholder' =>
+                                'Indica el motivo del bloqueo (visible para el usuario).',
+                        ]) ?>
+
+                        <?= Html::submitButton('Bloquear cuenta', [
+                            'class' => 'btn btn-outline-danger',
+                            'data-confirm' => '¿Bloquear esta cuenta?',
+                        ]) ?>
+
+                        <?= Html::endForm() ?>
+
+                    </div>
+
+                <?php endif; ?>
+
+            <?php endif; ?>
+
+        </div>
+
+    </section>
+
+    <?= Html::a('Volver a gestión de usuarios', ['index'], [
+        'class' => 'btn login-btn text-white',
+    ]) ?>
+
+</div>
