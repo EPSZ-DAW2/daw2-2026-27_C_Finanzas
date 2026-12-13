@@ -10,6 +10,7 @@ use app\models\UsuarioSearch;
 use app\models\Configuracion;
 use app\models\Registro;
 use app\models\CambiarPasswordForm;
+use app\models\RestablecerPasswordForm;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\web\Controller;
@@ -28,7 +29,7 @@ class UsuarioController extends Controller
                 'rules' => [
                     ['actions' => ['registro'], 'allow' => true, 'roles' => ['?']],
                     ['actions' => ['perfil', 'editar-perfil', 'cambiar-password', 'solicitar-baja'], 'allow' => true, 'roles' => ['@']],
-                    ['actions' => ['index', 'view', 'confirmar', 'bloquear', 'desbloquear', 'create', 'update', 'aceptar-baja', 'rechazar-baja'], 'allow' => true, 'roles' => ['admin']],
+                    ['actions' => ['index', 'view', 'confirmar', 'bloquear', 'desbloquear', 'create', 'update', 'aceptar-baja', 'rechazar-baja', 'restablecer-password'], 'allow' => true, 'roles' => ['admin']],
                 ],
             ],
             'verbs' => [
@@ -38,6 +39,7 @@ class UsuarioController extends Controller
                     'perfil' => ['get'],
                     'editar-perfil' => ['get', 'post'],
                     'cambiar-password' => ['get', 'post'],
+                    'restablecer-password' => ['get', 'post'],
                     'solicitar-baja' => ['get', 'post'],
                     'index' => ['get'],
                     'view' => ['get'],
@@ -285,6 +287,62 @@ class UsuarioController extends Controller
             return $this->redirect(['/site/login']);
         }
         return $this->render('cambiar-password', compact('model'));
+    }
+
+    /** Restablece credenciales sin modificar el estado ni los roles de la cuenta. */
+    public function actionRestablecerPassword($id): Response|string
+    {
+        $usuario = $this->findModel($id);
+        if (!$this->puedeGestionarCuenta($usuario) || $usuario->getBajaAceptada()) {
+            throw new ForbiddenHttpException('No tienes permiso para restablecer las credenciales de esta cuenta.');
+        }
+
+        $model = new RestablecerPasswordForm();
+        if (Yii::$app->request->isPost && $model->load(Yii::$app->request->post()) && $model->validate()) {
+            $tx = null;
+            try {
+                $tx = Usuario::getDb()->beginTransaction();
+                $actual = Usuario::findBySql('SELECT * FROM usuarios WHERE id = :id FOR UPDATE',
+                    [':id' => $usuario->id])->one();
+                if ($actual === null) {
+                    throw new NotFoundHttpException('El usuario solicitado no existe.');
+                }
+                if (!$this->puedeGestionarCuenta($actual) || $actual->getBajaAceptada()) {
+                    throw new ForbiddenHttpException('No tienes permiso para restablecer las credenciales de esta cuenta.');
+                }
+                if ($actual->validatePassword($model->password1)) {
+                    $tx->rollBack();
+                    $model->addError('password1', 'La nueva contraseña debe ser diferente de la actual.');
+                } else {
+                    if ($actual->updateAttributes([
+                        'password' => Yii::$app->security->generatePasswordHash($model->password1),
+                        'auth_key' => Yii::$app->security->generateRandomString(32),
+                        'access_token' => null,
+                    ]) !== 1) {
+                        throw new \RuntimeException('No se pudieron actualizar las credenciales.');
+                    }
+                    if (!Registro::registrar(Registro::CLASE_SEGURIDAD, 'usuarios',
+                        'Restablecimiento administrativo de credenciales. Usuario afectado ID ' . $actual->id
+                        . '. Motivo: ' . $model->motivo, (int) Yii::$app->user->id)) {
+                        throw new \RuntimeException('No se pudo guardar la auditoría.');
+                    }
+                    $tx->commit();
+                    Yii::$app->session->setFlash('success', 'Credenciales restablecidas correctamente.');
+                    return $this->redirect(['view', 'id' => $actual->id]);
+                }
+            } catch (\yii\web\HttpException $e) {
+                if ($tx !== null && $tx->isActive) { $tx->rollBack(); }
+                throw $e;
+            } catch (\Throwable $e) {
+                if ($tx !== null && $tx->isActive) { $tx->rollBack(); }
+                Yii::error('Error en restablecimiento administrativo: ' . get_class($e), __METHOD__);
+                $model->addError('password1', 'No se pudieron restablecer las credenciales.');
+            }
+        }
+        // No devolver las contraseñas introducidas al navegador.
+        $model->password1 = null;
+        $model->password2 = null;
+        return $this->render('restablecer-password', compact('model', 'usuario'));
     }
 
     /** Registra una solicitud de baja sin borrar ni bloquear la cuenta. */

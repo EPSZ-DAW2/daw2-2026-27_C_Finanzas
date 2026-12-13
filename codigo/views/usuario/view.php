@@ -582,6 +582,13 @@ JS);
 
                 <div class="d-flex flex-wrap gap-2 mb-3">
 
+                    <?= Html::a('Restablecer credenciales', [
+                        'restablecer-password',
+                        'id' => $model->id,
+                    ], [
+                        'class' => 'btn btn-outline-primary',
+                    ]) ?>
+
                     <?php if (!$confirmado): ?>
 
                         <?= Html::beginForm([

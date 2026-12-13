@@ -1,4 +1,3 @@
-
 <?php
 
 /** @var yii\web\View $this */
@@ -382,6 +381,15 @@ $iconArrow = '<svg width="19" height="19" viewBox="0 0 24 24"
                     </div>
 
                     <?php ActiveForm::end(); ?>
+
+                    <!-- Ayuda para recuperar el acceso -->
+                    <div class="mt-3 small">
+                        <p class="fw-semibold mb-1">¿Has olvidado tu contraseña?</p>
+                        <p class="text-body-secondary mb-0">
+                            Contacta con la administración del portal para solicitar
+                            el restablecimiento de tus credenciales.
+                        </p>
+                    </div>
 
                     <!-- Separador -->
 
