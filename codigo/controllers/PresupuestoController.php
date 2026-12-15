@@ -6,6 +6,7 @@ use Yii;
 use app\models\Categoria;
 use app\models\Grupo;
 use app\models\Presupuesto;
+use app\models\SimuladorForm;
 use app\models\PresupuestoSearch;
 use app\models\Registro;
 use yii\filters\AccessControl;
@@ -35,6 +36,11 @@ class PresupuestoController extends Controller
             'access' => [
                 'class' => AccessControl::class,
                 'rules' => [
+                    [
+                        // El simulador es público: lo puede usar cualquier visitante sin iniciar sesión.
+                        'actions' => ['simulador'],
+                        'allow' => true,
+                    ],
                     [
                         'allow' => true,
                         'roles' => ['@'],
@@ -89,6 +95,24 @@ class PresupuestoController extends Controller
         return $this->render('view', [
             'model' => $model,
             'puedeEditar' => $model->puedeEditar(Yii::$app->user->id, $this->esSysadmin()),
+        ]);
+    }
+
+    /**
+     * Simulador público de presupuestos (no necesita iniciar sesión).
+     * El visitante pone sus ingresos y el % para cada categoría y ve el reparto,
+     * el ahorro y unas recomendaciones. No se guarda nada en la BD.
+     * El formulario va por GET para que el resultado se pueda volver a abrir o compartir.
+     * @return string
+     */
+    public function actionSimulador()
+    {
+        $model = new SimuladorForm();
+        $calculado = $model->load($this->request->get()) && $model->validate();
+
+        return $this->render('simulador', [
+            'model' => $model,
+            'calculado' => $calculado,
         ]);
     }
 
