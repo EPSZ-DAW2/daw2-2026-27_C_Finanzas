@@ -106,9 +106,20 @@ class CategoriaController extends Controller
         $model = $this->findModel($id);
 
         if ($this->request->isPost && $model->load($this->request->post())
-            && $this->validarPadre($model) && $this->validarCambioClase($model) && $model->save()) {
-            Yii::$app->session->setFlash('success', 'Categoría modificada correctamente.');
-            return $this->redirect(['view', 'id' => $model->id]);
+            && $this->validarPadre($model) && $this->validarCambioClase($model)) {
+            $seDesactiva = $model->getOldAttribute('activa') && !$model->activa;
+            if ($model->save()) {
+                $mensaje = 'Categoría modificada correctamente.';
+                if ($seDesactiva) {
+                    // Sus presupuestos dejan de contar (y de generar alertas) hasta que se cambien de categoría.
+                    $n = Presupuesto::updateAll(['activo' => 0], ['categoria_id' => $model->id, 'activo' => 1]);
+                    if ($n > 0) {
+                        $mensaje .= " Se han desactivado $n presupuesto(s) de esta categoría.";
+                    }
+                }
+                Yii::$app->session->setFlash('success', $mensaje);
+                return $this->redirect(['view', 'id' => $model->id]);
+            }
         }
 
         return $this->render('update', [

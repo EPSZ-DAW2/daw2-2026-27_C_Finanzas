@@ -144,7 +144,7 @@ class PresupuestoController extends Controller
 
         return $this->render('update', [
             'model' => $model,
-            'listaCategorias' => $this->listaCategorias(),
+            'listaCategorias' => $this->listaCategorias($model->getOldAttribute('categoria_id')),
             'listaGrupos' => $this->listaGrupos(true),
         ]);
     }
@@ -221,9 +221,12 @@ class PresupuestoController extends Controller
 
     /**
      * Categorías de gasto activas, con las hijas debajo de su padre.
+     * Al editar, si la categoría actual del presupuesto está desactivada, se añade al final
+     * marcada como desactivada para que el formulario no la pierda.
+     * @param int|null $categoriaActual
      * @return array id => nombre
      */
-    protected function listaCategorias()
+    protected function listaCategorias($categoriaActual = null)
     {
         $lista = [];
         $principales = Categoria::find()->where(['categoria_id' => null, 'clase_movimiento_id' => Categoria::CLASE_GASTO, 'activa' => 1])
@@ -232,6 +235,12 @@ class PresupuestoController extends Controller
             $lista[$p->id] = $p->nombre;
             foreach ($p->getHijas()->andWhere(['activa' => 1])->orderBy(['nombre' => SORT_ASC])->all() as $h) {
                 $lista[$h->id] = '— ' . $h->nombre;
+            }
+        }
+        if ($categoriaActual !== null && !isset($lista[$categoriaActual])) {
+            $actual = Categoria::findOne($categoriaActual);
+            if ($actual !== null) {
+                $lista[$actual->id] = $actual->nombre . ' (desactivada)';
             }
         }
         return $lista;
