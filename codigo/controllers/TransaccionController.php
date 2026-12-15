@@ -10,6 +10,8 @@ use app\models\GrupoMiembro;
 use app\models\AlertaPresupuesto;
 use app\models\Registro;
 use app\models\Configuracion;
+use app\models\Vencimiento;
+use app\models\TransaccionRecibo;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\ForbiddenHttpException;
@@ -42,6 +44,7 @@ class TransaccionController extends Controller
                     'view' => ['GET'],
                     'create' => ['GET', 'POST'],
                     'update' => ['GET', 'POST'],
+                    'delete' => ['POST'],
                 ],
             ],
         ];
@@ -122,6 +125,7 @@ class TransaccionController extends Controller
         return $this->render('view', [
             'model' => $model,
             'puedeEditar' => $this->puedeEditar($model),
+            'puedeBorrar' => $this->puedeBorrar($model),
         ]);
     }
 
@@ -268,6 +272,113 @@ class TransaccionController extends Controller
             'model' => $model,
             'etiquetasForm' => $etiquetasForm,
         ]);
+    }
+
+    /**
+     * Borrado autorizado por POST. Protege los pagos de vencimientos y
+     * elimina las asociaciones por CASCADE. Los archivos se limpian tras el commit.
+     */
+    public function actionDelete($id)
+    {
+        $id = filter_var($id, FILTER_VALIDATE_INT);
+        if ($id === false || $id <= 0) {
+            throw new NotFoundHttpException('El movimiento solicitado no está disponible.');
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+        $rutas = [];
+
+        try {
+            // Bloquear el movimiento mientras se comprueban las dependencias.
+            $model = Transaccion::findBySql(
+                'SELECT * FROM {{%transacciones}} WHERE id = :id FOR UPDATE',
+                [':id' => $id]
+            )->one();
+
+            if ($model === null) {
+                throw new NotFoundHttpException('El movimiento solicitado no está disponible.');
+            }
+            if (!$this->puedeBorrar($model)) {
+                throw new ForbiddenHttpException('No tienes permiso para borrar este movimiento.');
+            }
+
+            if (Vencimiento::find()->where(['transaccion_id' => $model->id])->exists()) {
+                $transaction->rollBack();
+                Yii::$app->session->setFlash('error',
+                    'No se puede borrar un movimiento vinculado a un vencimiento.');
+                return $this->redirect(['view', 'id' => $id]);
+            }
+
+            // Conservar los nombres internos antes de que CASCADE borre las filas.
+            $nombres = TransaccionRecibo::find()->select('nombre')
+                ->where(['transaccion_id' => $id])->distinct()->column();
+            foreach ($nombres as $nombre) {
+                // No eliminar un archivo si otra transacción todavía lo referencia.
+                if (TransaccionRecibo::find()->where(['nombre' => $nombre])
+                    ->andWhere(['<>', 'transaccion_id', $id])->exists()) {
+                    continue;
+                }
+                $rutas[] = $this->rutaRecibo((string) $nombre);
+            }
+
+            if ($model->delete() !== 1) {
+                throw new \RuntimeException('No se pudo borrar el movimiento.');
+            }
+            $transaction->commit();
+        } catch (\yii\web\HttpException $e) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
+            throw $e;
+        } catch (\Throwable $e) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
+            Yii::error($e, __METHOD__);
+            Yii::$app->session->setFlash('error', 'No se ha podido borrar el movimiento.');
+            return $this->redirect(['view', 'id' => $id]);
+        }
+
+        // No borrar archivos antes del commit: un rollback dejaría recibos sin fichero.
+        $fallos = false;
+        foreach ($rutas as $ruta) {
+            try {
+                if (is_link($ruta)) {
+                    throw new \RuntimeException('No se admite un enlace simbólico como recibo.');
+                }
+                if (file_exists($ruta) && (!is_file($ruta) || !unlink($ruta))) {
+                    throw new \RuntimeException('No se pudo eliminar un archivo de recibo.');
+                }
+            } catch (\Throwable $e) {
+                $fallos = true;
+                Yii::error(['movimiento' => $id, 'archivo' => $ruta, 'error' => $e->getMessage()], __METHOD__);
+            }
+        }
+
+        Yii::$app->session->setFlash('success', 'Movimiento eliminado correctamente.');
+        if ($fallos) {
+            Yii::$app->session->setFlash('warning',
+                'El movimiento se ha eliminado, pero queda pendiente la limpieza de algún archivo de recibo.');
+        }
+        return $this->redirect(['index']);
+    }
+
+    /**
+     * Carpeta custodiada común para el borrado y la futura subida de recibos.
+     * El entorno local de pruebas puede definir un alias independiente.
+     */
+    private function rutaRecibo(string $nombre): string
+    {
+        if (!preg_match('/\A[A-Za-z0-9][A-Za-z0-9._-]{0,254}\z/', $nombre)
+            || substr($nombre, -1) === '.'
+            || preg_match('/\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|\z)/i', $nombre)) {
+            throw new \RuntimeException('Nombre interno de recibo no válido.');
+        }
+        $directorio = Yii::getAlias('@recibosTransacciones', false);
+        if ($directorio === false) {
+            $directorio = Yii::getAlias('@app/uploads/recibos');
+        }
+        return rtrim($directorio, '/\\') . DIRECTORY_SEPARATOR . $nombre;
     }
 
     /**
@@ -525,6 +636,24 @@ class TransaccionController extends Controller
         return GrupoMiembro::puedeColaborar(
             $model->grupo_id
         );
+    }
+
+    /**
+     * Personal: dueño. Grupo: G cualquiera, C solo los creados por él.
+     * No hay excepción administrativa global para el borrado.
+     */
+    private function puedeBorrar(Transaccion $model): bool
+    {
+        $usuarioId = (int) Yii::$app->user->id;
+        if ($model->grupo_id === null) {
+            return (int) $model->usuario_id === $usuarioId;
+        }
+        if (GrupoMiembro::puedeGestionar($model->grupo_id)) {
+            return true;
+        }
+        return GrupoMiembro::puedeColaborar($model->grupo_id)
+            && $model->crea_usuario_id !== null
+            && (int) $model->crea_usuario_id === $usuarioId;
     }
 
     /**

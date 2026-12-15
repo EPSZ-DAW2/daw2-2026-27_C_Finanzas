@@ -6,6 +6,7 @@ use yii\widgets\DetailView;
 /** @var yii\web\View $this */
 /** @var app\models\Transaccion $model */
 /** @var bool $puedeEditar */
+/** @var bool $puedeBorrar */
 
 $this->title = $model->descripcion;
 
@@ -58,6 +59,21 @@ $etiquetas = $model->getEtiquetas()
                 ['update', 'id' => $model->id],
                 ['class' => 'btn btn-primary']
             ) ?>
+
+        <?php endif; ?>
+
+        <?php if ($puedeBorrar): ?>
+
+            <?= Html::beginForm(['delete', 'id' => $model->id], 'post', [
+                'class' => 'd-inline',
+            ]) ?>
+
+            <?= Html::submitButton('Eliminar movimiento', [
+                'class' => 'btn btn-danger',
+                'data-confirm' => '¿Seguro que quieres eliminar este movimiento? Esta acción no se puede deshacer.',
+            ]) ?>
+
+            <?= Html::endForm() ?>
 
         <?php endif; ?>
 
