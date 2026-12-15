@@ -5,6 +5,7 @@ $db = require __DIR__ . '/db.php';
 
 $config = [
     'id' => 'basic',
+    'name' => 'Control de Finanzas',
     'basePath' => dirname(__DIR__),
     'sourceLanguage' => 'es',//EPSZ-DAW2: Lenguaje de los lenguajes de la aplicación.
     'language' => 'es',//EPSZ-DAW2: Lenguaje de salida de la aplicación. Se puede configurar en ejecución.
