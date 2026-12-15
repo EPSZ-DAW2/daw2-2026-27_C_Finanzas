@@ -6,6 +6,7 @@ use Yii;
 use app\models\Categoria;
 use app\models\Grupo;
 use app\models\Presupuesto;
+use app\models\SimuladorForm;
 use app\models\PresupuestoSearch;
 use app\models\Registro;
 use yii\filters\AccessControl;
@@ -35,6 +36,11 @@ class PresupuestoController extends Controller
             'access' => [
                 'class' => AccessControl::class,
                 'rules' => [
+                    [
+                        // El simulador es público: lo puede usar cualquier visitante sin iniciar sesión.
+                        'actions' => ['simulador'],
+                        'allow' => true,
+                    ],
                     [
                         'allow' => true,
                         'roles' => ['@'],
@@ -93,6 +99,24 @@ class PresupuestoController extends Controller
     }
 
     /**
+     * Simulador público de presupuestos (no necesita iniciar sesión).
+     * El visitante pone sus ingresos y el % para cada categoría y ve el reparto,
+     * el ahorro y unas recomendaciones. No se guarda nada en la BD.
+     * El formulario va por GET para que el resultado se pueda volver a abrir o compartir.
+     * @return string
+     */
+    public function actionSimulador()
+    {
+        $model = new SimuladorForm();
+        $calculado = $model->load($this->request->get()) && $model->validate();
+
+        return $this->render('simulador', [
+            'model' => $model,
+            'calculado' => $calculado,
+        ]);
+    }
+
+    /**
      * Alta de un presupuesto (personal o de un grupo que gestiona el usuario).
      * El dueño (usuario_id) es SIEMPRE el usuario conectado, aunque llegue otro valor en el POST.
      * @return string|\yii\web\Response
@@ -144,7 +168,7 @@ class PresupuestoController extends Controller
 
         return $this->render('update', [
             'model' => $model,
-            'listaCategorias' => $this->listaCategorias(),
+            'listaCategorias' => $this->listaCategorias($model->getOldAttribute('categoria_id')),
             'listaGrupos' => $this->listaGrupos(true),
         ]);
     }
@@ -221,9 +245,12 @@ class PresupuestoController extends Controller
 
     /**
      * Categorías de gasto activas, con las hijas debajo de su padre.
+     * Al editar, si la categoría actual del presupuesto está desactivada, se añade al final
+     * marcada como desactivada para que el formulario no la pierda.
+     * @param int|null $categoriaActual
      * @return array id => nombre
      */
-    protected function listaCategorias()
+    protected function listaCategorias($categoriaActual = null)
     {
         $lista = [];
         $principales = Categoria::find()->where(['categoria_id' => null, 'clase_movimiento_id' => Categoria::CLASE_GASTO, 'activa' => 1])
@@ -232,6 +259,12 @@ class PresupuestoController extends Controller
             $lista[$p->id] = $p->nombre;
             foreach ($p->getHijas()->andWhere(['activa' => 1])->orderBy(['nombre' => SORT_ASC])->all() as $h) {
                 $lista[$h->id] = '— ' . $h->nombre;
+            }
+        }
+        if ($categoriaActual !== null && !isset($lista[$categoriaActual])) {
+            $actual = Categoria::findOne($categoriaActual);
+            if ($actual !== null) {
+                $lista[$actual->id] = $actual->nombre . ' (desactivada)';
             }
         }
         return $lista;
