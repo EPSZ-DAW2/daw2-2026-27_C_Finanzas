@@ -13,7 +13,9 @@ class VencimientoController extends Controller
             try{
                 Yii::$app->db->createCommand('SELECT id FROM vencimientos WHERE id=:id FOR UPDATE',[':id'=>$v->id])->queryScalar();
                 if(!$v->refresh() || $v->pagado || $v->fecha_vencimiento>date('Y-m-d',strtotime($hoy.' +'.(int)$v->dias_aviso.' days'))){$tx->commit();continue;}
-                $ids=$v->grupo_id===null?[$v->usuario_id]:GrupoMiembro::find()->select('usuario_id')->where(['grupo_id'=>$v->grupo_id,'clase_estado_id'=>'A'])->column();
+                $ids = $v->grupo_id === null
+                    ? (GrupoMiembro::cuentaOperativa($v->usuario_id) ? [$v->usuario_id] : [])
+                    : GrupoMiembro::idsUsuariosActivosDelGrupo($v->grupo_id);
                 foreach($ids as $uid){
                     $key=['clase_aviso_id'=>'V','vencimiento_id'=>$v->id,'destino_usuario_id'=>$uid];
                     if(UsuarioAviso::find()->where($key)->exists())continue;
