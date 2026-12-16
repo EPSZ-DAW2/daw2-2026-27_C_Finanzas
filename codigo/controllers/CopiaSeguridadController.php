@@ -165,13 +165,38 @@ class CopiaSeguridadController extends Controller
         return $ruta;
     }
 
+    /**
+     * Ruta de mysqldump. Orden:
+     *  1. config/params.php → 'mysqldump' (para cualquier instalación especial).
+     *  2. Junto al PHP que se está usando: en XAMPP, PHP y MySQL van en la misma instalación
+     *     (Windows: C:\xampp\php → C:\xampp\mysql\bin\mysqldump.exe; Mac: .../xamppfiles/bin/mysqldump).
+     *  3. Rutas típicas de XAMPP en Windows y en Mac.
+     *  4. "mysqldump" del sistema (en el PATH).
+     */
     protected function rutaMysqldump()
     {
         if (!empty(Yii::$app->params['mysqldump'])) {
             return Yii::$app->params['mysqldump'];
         }
-        $xampp = '/Applications/XAMPP/xamppfiles/bin/mysqldump';
-        return is_file($xampp) ? $xampp : 'mysqldump';
+
+        $windows = DIRECTORY_SEPARATOR === '\\' || stripos(PHP_OS, 'WIN') === 0;
+        $ejecutable = $windows ? 'mysqldump.exe' : 'mysqldump';
+        $baseXampp = dirname(PHP_BINDIR);
+
+        $candidatos = [
+            PHP_BINDIR . DIRECTORY_SEPARATOR . $ejecutable,
+            $baseXampp . DIRECTORY_SEPARATOR . 'mysql' . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . $ejecutable,
+            $baseXampp . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . $ejecutable,
+            'C:\\xampp\\mysql\\bin\\mysqldump.exe',
+            '/Applications/XAMPP/xamppfiles/bin/mysqldump',
+            '/opt/lampp/bin/mysqldump',
+        ];
+        foreach ($candidatos as $ruta) {
+            if (is_file($ruta)) {
+                return $ruta;
+            }
+        }
+        return $ejecutable;
     }
 
     /**
