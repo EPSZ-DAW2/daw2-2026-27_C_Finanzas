@@ -12,8 +12,14 @@ use yii\helpers\Html;
 // Menú principal adaptado al rol del usuario (RBAC de Yii2).
 // Roles: invitado (sin sesión), normal, gestor, admin y sysadmin.
 // sysadmin hereda de gestor y admin, así que ve todos los menús.
-// *** Las rutas de las páginas que aún no existen son las previstas: cada
-// pareja debe usar estos nombres al crear sus controladores (o avisar a C3).
+// Rutas coordinadas con cada subgrupo:
+// - C1: /grupo/index, /usuario/*, /rbac/index, /configuracion/index,
+//       /registro/index, /copia-seguridad/index, /site/login, /site/logout
+// - C2: /presupuesto/simulador, /presupuesto/index, /transaccion/index, /categoria/index
+// - C3: /site/index, /panel/index, /cuenta/index, /etiqueta/index,
+//       /consejo/publicos, /consejo/index
+// - C4: /meta/index, /vencimiento/index, /informe/index,
+//       /usuario-aviso/index, /usuario-aviso/admin
 //--->>>
 
 $usuario = Yii::$app->user;
@@ -21,7 +27,7 @@ $esInvitado = $usuario->isGuest;
 $esAdmin = !$esInvitado && $usuario->can('admin');
 $esSysadmin = !$esInvitado && $usuario->can('sysadmin');
 
-$items = [
+$itemsPrincipales = [
     // Parte pública (todos).
     ['label' => 'Inicio', 'url' => ['/site/index']],
     ['label' => 'Consejos', 'url' => ['/consejo/publicos']],
@@ -65,16 +71,20 @@ $items = [
             ['label' => 'Roles y permisos', 'url' => ['/rbac/index']],
             ['label' => 'Configuración', 'url' => ['/configuracion/index']],
             ['label' => 'Registros (log)', 'url' => ['/registro/index']],
+            ['label' => 'Copias de seguridad', 'url' => ['/copia-seguridad/index']],
         ],
     ],
+];
 
-    // Acceso.
+$itemsCuenta = [
+    // Acceso para visitantes.
     ['label' => 'Iniciar sesión', 'url' => ['/site/login'], 'visible' => $esInvitado],
     ['label' => 'Registrarse', 'url' => ['/usuario/registro'], 'visible' => $esInvitado],
-    // C1: menú personal para todos los usuarios autenticados.
+    // C1: menú personal para todos los usuarios autenticados (preserva Mi Perfil y logout POST).
     [
         'label' => Html::encode($usuario->identity?->username ?? 'Mi cuenta'),
         'visible' => !$esInvitado,
+        'dropdownOptions' => ['class' => 'dropdown-menu-end'],
         'items' => [
             ['label' => 'Mi perfil', 'url' => ['/usuario/perfil']],
             ['label' => 'Editar perfil', 'url' => ['/usuario/editar-perfil']],
@@ -93,28 +103,37 @@ $items = [
 ];
 
 ?>
-<header id="header">
+<header id="header" class="sticky-top">
     <?php NavBar::begin(
         [
-            'brandLabel' => 'Control de Finanzas',
+            'brandLabel' => Html::encode(Yii::$app->name),
             'brandUrl' => Yii::$app->homeUrl,
-            'options' => ['class' => 'navbar-expand-md navbar-dark bg-finanzas fixed-top'],
+            'options' => ['class' => 'navbar navbar-expand-xl navbar-dark bg-finanzas cf-navbar'],
         ],
     ) ?>
     <?= Nav::widget(
         [
             'options' => ['class' => 'navbar-nav me-auto'],
             'encodeLabels' => false,
-            'items' => $items,
+            'items' => $itemsPrincipales,
         ],
     ) ?>
-    <?= Html::button(
-        '&#127769;',
-        [
-            'id' => 'theme-toggle',
-            'class' => 'btn btn-link nav-link fs-5',
-            'aria-label' => 'Cambiar a modo oscuro',
-        ],
-    ) ?>
+    <div class="d-flex flex-column flex-xl-row align-items-xl-center gap-xl-1">
+        <?= Nav::widget(
+            [
+                'options' => ['class' => 'navbar-nav'],
+                'encodeLabels' => false,
+                'items' => $itemsCuenta,
+            ],
+        ) ?>
+        <?= Html::button(
+            '&#127769;',
+            [
+                'id' => 'theme-toggle',
+                'class' => 'btn btn-link nav-link fs-5 px-2 text-start text-xl-center',
+                'aria-label' => 'Cambiar a modo oscuro',
+            ],
+        ) ?>
+    </div>
     <?php NavBar::end() ?>
 </header>

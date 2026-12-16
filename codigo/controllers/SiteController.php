@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use Yii;
+use app\models\Consejo;
 use app\models\ContactForm;
 use app\models\LoginForm;
 use app\models\Registro;
@@ -63,6 +64,8 @@ class SiteController extends Controller
         return [
             'error' => [
                 'class' => ErrorAction::class,
+                'defaultName' => 'Error',
+                'defaultMessage' => 'Se ha producido un error interno en el servidor.',
             ],
             'captcha' => [
                 'class' => CaptchaAction::class,
@@ -73,13 +76,26 @@ class SiteController extends Controller
     }
 
     /**
-     * Displays homepage.
+     * Muestra la portada pública y los accesos rápidos para usuarios autenticados.
      *
      * @return string
      */
     public function actionIndex(): string
     {
-        return $this->render('index');
+        $consejosDestacados = [];
+
+        try {
+            $consejosDestacados = Consejo::findPublicos()
+                ->orderBy(['fecha_publicacion' => SORT_DESC, 'id' => SORT_DESC])
+                ->limit(3)
+                ->all();
+        } catch (\Throwable $e) {
+            Yii::warning('No se pudieron cargar los consejos destacados en portada: ' . $e->getMessage(), __METHOD__);
+        }
+
+        return $this->render('index', [
+            'consejosDestacados' => $consejosDestacados,
+        ]);
     }
 
     /**
@@ -90,18 +106,30 @@ class SiteController extends Controller
     public function actionLogin(): Response|string
     {
         if (!Yii::$app->user->isGuest) {
-            return $this->goHome();
+            return $this->redirect($this->destinoTrasLogin());
         }
 
         $model = new LoginForm($this->security);
 
         if ($model->load($this->request->post()) && $model->login()) {
-            return $this->goBack();
+            return $this->goBack($this->destinoTrasLogin());
         }
 
         $model->password = '';
 
         return $this->render('login', ['model' => $model]);
+    }
+
+    /**
+     * Destino por defecto tras iniciar sesión.
+     * Redirige al panel de flujo de caja (/panel/index, C3) en cuanto esté disponible
+     * en el proyecto, manteniendo la portada como respaldo seguro mientras tanto.
+     *
+     * @return array<int, string>|string
+     */
+    private function destinoTrasLogin(): array|string
+    {
+        return class_exists(PanelController::class) ? ['/panel/index'] : Yii::$app->homeUrl;
     }
 
     /**
@@ -150,7 +178,7 @@ class SiteController extends Controller
         if ($contact) {
             Yii::$app->session->setFlash(
                 'success',
-                'Thank you for contacting us. We will respond to you as soon as possible.',
+                'Gracias por contactar con nosotros. Te responderemos lo antes posible.',
             );
 
             return $this->refresh();
