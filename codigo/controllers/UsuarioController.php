@@ -181,7 +181,7 @@ class UsuarioController extends Controller
     public function actionUpdate($id): Response|string
     {
         $model = $this->findModel($id);
-        if (!$this->puedeGestionarCuenta($model)) {
+        if (!$this->puedeGestionarCuenta($model) || $model->getBajaAceptada()) {
             throw new ForbiddenHttpException('No tienes permiso para modificar esta cuenta.');
         }
         $model->scenario = Usuario::SCENARIO_EDICION_ADMIN;
@@ -193,7 +193,7 @@ class UsuarioController extends Controller
                 if ($actual === null) {
                     throw new NotFoundHttpException('El usuario solicitado no existe.');
                 }
-                if (!$this->puedeGestionarCuenta($actual)) {
+                if (!$this->puedeGestionarCuenta($actual) || $actual->getBajaAceptada()) {
                     throw new ForbiddenHttpException('No tienes permiso para modificar esta cuenta.');
                 }
                 $campos = ['email', 'nick', 'nombre', 'apellidos'];
