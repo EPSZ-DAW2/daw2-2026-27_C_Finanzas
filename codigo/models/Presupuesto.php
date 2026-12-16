@@ -125,6 +125,8 @@ class Presupuesto extends \yii\db\ActiveRecord
 
     /**
      * La categoría de un presupuesto tiene que ser de GASTO y estar ACTIVA.
+     * Excepción: si el admin desactiva la categoría de un presupuesto que ya existe,
+     * se puede seguir editando (o borrando) siempre que el presupuesto quede desactivado.
      * @param string $attribute
      */
     public function validarCategoriaGasto($attribute)
@@ -136,7 +138,12 @@ class Presupuesto extends \yii\db\ActiveRecord
         if ($categoria->clase_movimiento_id !== Categoria::CLASE_GASTO) {
             $this->addError($attribute, 'La categoría de un presupuesto tiene que ser de gasto.');
         } elseif (!$categoria->activa) {
-            $this->addError($attribute, 'La categoría está desactivada.');
+            $mismaCategoria = !$this->isNewRecord && !$this->isAttributeChanged($attribute, false);
+            if (!$mismaCategoria) {
+                $this->addError($attribute, 'La categoría está desactivada.');
+            } elseif ($this->activo) {
+                $this->addError('activo', 'No se puede activar el presupuesto porque su categoría está desactivada. Elige otra categoría.');
+            }
         }
     }
 
@@ -224,12 +231,21 @@ class Presupuesto extends \yii\db\ActiveRecord
     /**
      * Fechas [desde, hasta] del periodo (semana, mes o año) que contiene la fecha indicada,
      * recortado por fecha_inicio y fecha_fin del presupuesto.
+     * Si la fecha está fuera de la vigencia, se usa el periodo más cercano:
+     * el último si ya terminó y el primero si todavía no ha empezado
+     * (así nunca sale un rango al revés, con "desde" mayor que "hasta").
      * @param string|null $fecha 'Y-m-d' (por defecto, hoy)
      * @return string[] ['Y-m-d', 'Y-m-d']
      */
     public function getRangoPeriodo($fecha = null)
     {
-        $f = new \DateTimeImmutable($fecha ?: 'today');
+        $fecha = $fecha ?: date('Y-m-d');
+        if ($this->fecha_fin && $fecha > $this->fecha_fin) {
+            $fecha = $this->fecha_fin;
+        } elseif ($this->fecha_inicio && $fecha < $this->fecha_inicio) {
+            $fecha = $this->fecha_inicio;
+        }
+        $f = new \DateTimeImmutable($fecha);
         switch ($this->clase_periodo_id) {
             case self::PERIODO_SEMANAL:
                 $desde = $f->modify('monday this week');
@@ -339,24 +355,23 @@ class Presupuesto extends \yii\db\ActiveRecord
     }
 
     /**
-     * Ids de los grupos en los que el usuario es miembro ACTIVO (A).
-     * Invitados (I) y bajas (B) no cuentan. Mismo criterio que GrupoMiembro (C1).
+     * Ids de los grupos en los que el usuario tiene una pertenencia válida.
+     * Usa el método común de C1 (GrupoMiembro): miembro activo (A) y cuenta operativa.
+     * Se mantiene este método para no cambiar las llamadas que ya existen.
      * @param int $usuarioId
      * @param bool $soloGestor true = solo los grupos donde tiene permiso de gestor (G)
      * @return int[]
      */
     public static function idsGruposDelUsuario($usuarioId, $soloGestor = false)
     {
-        $query = GrupoMiembro::find()->select('grupo_id')
-            ->where(['usuario_id' => $usuarioId, 'clase_estado_id' => GrupoMiembro::ESTADO_ACTIVO]);
-        if ($soloGestor) {
-            $query->andWhere(['clase_permiso_id' => GrupoMiembro::PERMISO_GESTOR]);
-        }
-        return array_map('intval', $query->column());
+        return GrupoMiembro::idsGruposDelUsuario(
+            $usuarioId,
+            $soloGestor ? GrupoMiembro::PERMISO_GESTOR : GrupoMiembro::PERMISO_LECTURA
+        );
     }
 
     /**
-     * Ver: el dueño de un presupuesto personal o un miembro activo (L, C o G) del grupo.
+     * Ver: el dueño de un presupuesto personal o un miembro del grupo (L, C o G).
      * Acceso global solo para sysadmin ($esSysadmin = true).
      * @param int $usuarioId
      * @param bool $esSysadmin
@@ -370,11 +385,11 @@ class Presupuesto extends \yii\db\ActiveRecord
         if ($this->grupo_id === null) {
             return (int)$this->usuario_id === (int)$usuarioId;
         }
-        return in_array((int)$this->grupo_id, self::idsGruposDelUsuario($usuarioId), true);
+        return GrupoMiembro::puedeVer($this->grupo_id, $usuarioId);
     }
 
     /**
-     * Editar o borrar: el dueño de un presupuesto personal o un gestor activo (G) del grupo.
+     * Editar o borrar: el dueño de un presupuesto personal o un gestor (G) del grupo.
      * Acceso global solo para sysadmin ($esSysadmin = true).
      * @param int $usuarioId
      * @param bool $esSysadmin
@@ -388,6 +403,6 @@ class Presupuesto extends \yii\db\ActiveRecord
         if ($this->grupo_id === null) {
             return (int)$this->usuario_id === (int)$usuarioId;
         }
-        return in_array((int)$this->grupo_id, self::idsGruposDelUsuario($usuarioId, true), true);
+        return GrupoMiembro::puedeGestionar($this->grupo_id, $usuarioId);
     }
 }
