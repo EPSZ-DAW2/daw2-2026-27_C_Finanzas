@@ -9,6 +9,7 @@ use yii\helpers\Html;
 /** @var yii\data\ActiveDataProvider $dataProvider */
 /** @var string $texto */
 /** @var string $rol */
+/** @var bool $heredados */
 
 $this->title = 'Roles de usuarios (RBAC)';
 $this->params['breadcrumbs'][] = $this->title;
@@ -36,6 +37,10 @@ $etiquetaRol = function ($nombre, $heredado = false) {
         <div class="col-md-3">
             <?= Html::label('Rol asignado', 'rol', ['class' => 'form-label']) ?>
             <?= Html::dropDownList('rol', $rol, array_combine(RbacController::ROLES, RbacController::ROLES), ['id' => 'rol', 'class' => 'form-select', 'prompt' => 'Todos']) ?>
+            <div class="form-check mt-1">
+                <?= Html::checkbox('heredados', $heredados, ['id' => 'heredados', 'class' => 'form-check-input', 'value' => 1]) ?>
+                <?= Html::label('Incluir heredados', 'heredados', ['class' => 'form-check-label']) ?>
+            </div>
         </div>
         <div class="col-md-4">
             <?= Html::submitButton('Filtrar', ['class' => 'btn btn-primary']) ?>
