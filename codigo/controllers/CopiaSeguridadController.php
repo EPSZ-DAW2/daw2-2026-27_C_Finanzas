@@ -129,7 +129,7 @@ class CopiaSeguridadController extends Controller
         }
 
         Registro::registrar(Registro::CLASE_SEGURIDAD, 'copias', 'Copia de seguridad creada: ' . $nombre);
-        Yii::$app->session->setFlash('success', 'Copia creada: ' . $nombre);
+        Yii::$app->session->setFlash('success', 'Copia creada: ' . Html::encode($nombre));
         return $this->redirect(['index']);
     }
 

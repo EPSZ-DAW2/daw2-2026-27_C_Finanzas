@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use Yii;
+use yii\helpers\Html;
 use app\models\Grupo;
 use app\models\GrupoMiembro;
 use app\models\GrupoSearch;
@@ -219,7 +220,7 @@ class GrupoController extends Controller
         if ($this->request->isPost && $form->load($this->request->post())) {
             $form->grupoId = $grupo->id; // no se puede cambiar desde el formulario
             if ($form->invitar()) {
-                Yii::$app->session->setFlash('success', 'Invitación enviada a ' . $form->getUsuarioInvitado()->nick . '.');
+                Yii::$app->session->setFlash('success', 'Invitación enviada a ' . Html::encode($form->getUsuarioInvitado()->nick) . '.');
                 return $this->redirect(['view', 'id' => $grupo->id]);
             }
         }
@@ -296,7 +297,7 @@ class GrupoController extends Controller
             return $this->redirect(['invitaciones']);
         }
 
-        Yii::$app->session->setFlash('success', 'Ya formas parte del grupo "' . $invitacion->grupo->nombre . '".');
+        Yii::$app->session->setFlash('success', 'Ya formas parte del grupo "' . Html::encode($invitacion->grupo->nombre) . '".');
         return $this->redirect(['view', 'id' => $invitacion->grupo_id]);
     }
 
@@ -369,7 +370,7 @@ class GrupoController extends Controller
             }
             $this->auditar(Registro::CLASE_INFO, 'Permiso cambiado en el grupo id ' . $grupo->id
                 . ' para el usuario id ' . $miembro->usuario_id . ': ' . $anterior . ' -> ' . $nuevo . '.');
-            return ['success', 'Permiso de ' . $miembro->usuario->nick . ' cambiado a "' . $miembro->getClasePermisoNombre() . '".', ['view', 'id' => $grupo->id]];
+            return ['success', 'Permiso de ' . Html::encode($miembro->usuario->nick) . ' cambiado a "' . $miembro->getClasePermisoNombre() . '".', ['view', 'id' => $grupo->id]];
         });
     }
 
@@ -404,7 +405,7 @@ class GrupoController extends Controller
             $this->darDeBaja($miembro);
             $this->auditar(Registro::CLASE_AVISO, 'Baja en el grupo id ' . $grupo->id
                 . ' del usuario id ' . $miembro->usuario_id . '.');
-            return ['success', $miembro->usuario->nick . ' ya no forma parte del grupo.', ['view', 'id' => $grupo->id]];
+            return ['success', Html::encode($miembro->usuario->nick) . ' ya no forma parte del grupo.', ['view', 'id' => $grupo->id]];
         });
     }
 
@@ -428,7 +429,7 @@ class GrupoController extends Controller
 
             $this->darDeBaja($miembro);
             $this->auditar(Registro::CLASE_INFO, 'El usuario ha salido del grupo id ' . $grupo->id . '.');
-            return ['success', 'Has salido del grupo "' . $grupo->nombre . '".', ['index']];
+            return ['success', 'Has salido del grupo "' . Html::encode($grupo->nombre) . '".', ['index']];
         });
     }
 
@@ -478,7 +479,7 @@ class GrupoController extends Controller
             }
             $tx->commit();
 
-            Yii::$app->session->setFlash('success', 'Ahora ' . $miembro->usuario->nick . ' es responsable del grupo.');
+            Yii::$app->session->setFlash('success', 'Ahora ' . Html::encode($miembro->usuario->nick) . ' es responsable del grupo.');
         } catch (NotFoundHttpException $e) {
             $tx->rollBack();
             throw $e;
