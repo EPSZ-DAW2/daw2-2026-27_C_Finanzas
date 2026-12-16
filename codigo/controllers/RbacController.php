@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use Yii;
+use yii\helpers\Html;
 use app\models\Configuracion;
 use app\models\Registro;
 use app\models\Usuario;
@@ -68,6 +69,7 @@ class RbacController extends Controller
         if ($rol !== '' && !in_array($rol, self::ROLES, true)) {
             $rol = '';
         }
+        $heredados = (bool)$this->request->get('heredados', false);
 
         $query = Usuario::find();
         if ($texto !== '') {
@@ -79,8 +81,7 @@ class RbacController extends Controller
             ]);
         }
         if ($rol !== '') {
-            $ids = Yii::$app->authManager->getUserIdsByRole($rol);
-            $query->andWhere(['id' => $ids]);
+            $query->andWhere(['id' => $heredados ? self::idsConRolEfectivo($rol) : Yii::$app->authManager->getUserIdsByRole($rol)]);
         }
 
         $dataProvider = new ActiveDataProvider([
@@ -96,6 +97,7 @@ class RbacController extends Controller
             'dataProvider' => $dataProvider,
             'texto' => $texto,
             'rol' => $rol,
+            'heredados' => $heredados,
         ]);
     }
 
@@ -142,7 +144,7 @@ class RbacController extends Controller
             $this->auditar('Rol "' . $rol->name . '" asignado al usuario ' . $usuario->nick . ' (id ' . $usuario->id . ').');
             $tx->commit();
 
-            Yii::$app->session->setFlash('success', 'Rol "' . $rol->name . '" asignado a ' . $usuario->nick . '.');
+            Yii::$app->session->setFlash('success', 'Rol "' . Html::encode($rol->name) . '" asignado a ' . Html::encode($usuario->nick) . '.');
         } catch (NotFoundHttpException $e) {
             $tx->rollBack();
             throw $e;
@@ -194,7 +196,7 @@ class RbacController extends Controller
             $this->auditar('Rol "' . $rol->name . '" quitado al usuario ' . $usuario->nick . ' (id ' . $usuario->id . ').');
             $tx->commit();
 
-            Yii::$app->session->setFlash('success', 'Rol "' . $rol->name . '" quitado a ' . $usuario->nick . '.');
+            Yii::$app->session->setFlash('success', 'Rol "' . Html::encode($rol->name) . '" quitado a ' . Html::encode($usuario->nick) . '.');
         } catch (NotFoundHttpException $e) {
             $tx->rollBack();
             throw $e;
@@ -221,6 +223,23 @@ class RbacController extends Controller
     {
         $asignados = array_keys(Yii::$app->authManager->getAssignments((string)$usuarioId));
         return array_values(array_intersect(self::ROLES, $asignados));
+    }
+
+    /**
+     * Usuarios que tienen el rol directamente o lo heredan de otro rol.
+     * Ejemplo: con 'admin' también salen los usuarios con 'sysadmin'.
+     * @return string[]
+     */
+    public static function idsConRolEfectivo($rol)
+    {
+        $auth = Yii::$app->authManager;
+        $ids = [];
+        foreach (self::ROLES as $nombre) {
+            if ($nombre === $rol || isset($auth->getChildRoles($nombre)[$rol])) {
+                $ids = array_merge($ids, $auth->getUserIdsByRole($nombre));
+            }
+        }
+        return array_values(array_unique($ids));
     }
 
     /**
