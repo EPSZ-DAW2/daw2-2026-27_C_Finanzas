@@ -85,8 +85,7 @@ class SiteController extends Controller
         $consejosDestacados = [];
 
         try {
-            $consejosDestacados = Consejo::find()
-                ->where(['visible' => 1])
+            $consejosDestacados = Consejo::findPublicos()
                 ->orderBy(['fecha_publicacion' => SORT_DESC, 'id' => SORT_DESC])
                 ->limit(3)
                 ->all();
