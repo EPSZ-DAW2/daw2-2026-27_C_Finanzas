@@ -6,18 +6,23 @@ use yii\helpers\Html;
 /** @var app\models\Categoria $model */
 /** @var array $listaPadres */
 
-$this->title = 'Editar categoría: ' . $model->nombre;
+$this->title = 'Editar categoría';
 $this->params['breadcrumbs'][] = ['label' => 'Categorías', 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->nombre, 'url' => ['view', 'id' => $model->id]];
+$this->params['breadcrumbs'][] = ['label' => $model->getOldAttribute('nombre'), 'url' => ['view', 'id' => $model->id]];
 $this->params['breadcrumbs'][] = 'Editar';
 ?>
 <div class="categoria-update">
 
-    <h1><?= Html::encode($this->title) ?></h1>
+    <h1 class="h2 fw-bold mb-1"><?= Html::encode($this->title) ?></h1>
+    <p class="text-body-secondary mb-4"><?= Html::encode($model->getOldAttribute('nombre')) ?></p>
 
-    <?= $this->render('_form', [
-        'model' => $model,
-        'listaPadres' => $listaPadres,
-    ]) ?>
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <?= $this->render('_form', [
+                'model' => $model,
+                'listaPadres' => $listaPadres,
+            ]) ?>
+        </div>
+    </div>
 
 </div>

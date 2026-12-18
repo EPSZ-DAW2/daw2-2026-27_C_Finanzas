@@ -12,11 +12,16 @@ $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="categoria-create">
 
-    <h1><?= Html::encode($this->title) ?></h1>
+    <h1 class="h2 fw-bold mb-1"><?= Html::encode($this->title) ?></h1>
+    <p class="text-body-secondary mb-4">La categoría estará disponible para todos los usuarios en sus movimientos y presupuestos.</p>
 
-    <?= $this->render('_form', [
-        'model' => $model,
-        'listaPadres' => $listaPadres,
-    ]) ?>
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <?= $this->render('_form', [
+                'model' => $model,
+                'listaPadres' => $listaPadres,
+            ]) ?>
+        </div>
+    </div>
 
 </div>
