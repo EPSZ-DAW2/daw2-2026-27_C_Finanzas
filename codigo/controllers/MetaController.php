@@ -497,7 +497,7 @@ class MetaController extends Controller
         }
 
         if ($meta->grupo_id !== null && !GrupoMiembro::puedeGestionar((int) $meta->grupo_id, $uid)) {
-            $meta->addError('grupo_id', 'Solo un gestor activo del grupo puede asociar metas a ese grupo.');
+         throw new ForbiddenHttpException('Solo un gestor activo del grupo puede asociar metas a ese grupo.');
         }
 
         $meta->validate();
