@@ -13,12 +13,17 @@ $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="presupuesto-create">
 
-    <h1><?= Html::encode($this->title) ?></h1>
+    <h1 class="h2 fw-bold mb-1"><?= Html::encode($this->title) ?></h1>
+    <p class="text-body-secondary mb-4">Elige una categoría de gasto, cuánto quieres gastar como máximo y cada cuánto tiempo.</p>
 
-    <?= $this->render('_form', [
-        'model' => $model,
-        'listaCategorias' => $listaCategorias,
-        'listaGrupos' => $listaGrupos,
-    ]) ?>
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <?= $this->render('_form', [
+                'model' => $model,
+                'listaCategorias' => $listaCategorias,
+                'listaGrupos' => $listaGrupos,
+            ]) ?>
+        </div>
+    </div>
 
 </div>
