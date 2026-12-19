@@ -11,8 +11,10 @@ use yii\widgets\ActiveForm;
 /** @var yii\web\View $this */
 /** @var app\models\Transaccion $model */
 /** @var app\models\TransaccionEtiquetasForm $etiquetasForm */
+/** @var app\models\TransaccionRecibosForm $recibosForm */
 
 $esAlta = $model->isNewRecord;
+$pagoVinculado = !$esAlta && $model->getVencimientos()->exists();
 $usuarioId = (int) Yii::$app->user->id;
 
 // Grupos donde el usuario puede crear y editar movimientos.
@@ -78,11 +80,11 @@ $opcionesCategorias = [];
 
 foreach (
     Categoria::find()
-        ->where(['activa' => 1])
+        ->where($esAlta ? ['activa' => 1] : ['or', ['activa' => 1], ['id' => $model->getOldAttribute('categoria_id')]])
         ->orderBy(['nombre' => SORT_ASC])
         ->all() as $categoria
 ) {
-    $categorias[$categoria->id] = $categoria->nombre;
+    $categorias[$categoria->id] = $categoria->nombre . ((int) $categoria->activa === 1 ? '' : ' (inactiva)');
 
     $opcionesCategorias[$categoria->id] = [
         'data-tipo' => $categoria->clase_movimiento_id,
@@ -103,10 +105,11 @@ $etiquetas = $etiquetasForm->getOpciones();
             : ['update', 'id' => $model->id],
         'options' => [
             'data-grupo' => (string) $model->grupo_id,
+            'enctype' => 'multipart/form-data',
         ],
     ]); ?>
 
-    <?= $form->errorSummary([$model, $etiquetasForm]) ?>
+    <?= $form->errorSummary([$model, $etiquetasForm, $recibosForm]) ?>
 
     <div class="card mb-4">
 
@@ -116,6 +119,10 @@ $etiquetas = $etiquetasForm->getOpciones();
                 Datos del movimiento
             </h5>
 
+            <?php if ($pagoVinculado): ?>
+                <p class="alert alert-info">Este movimiento paga un vencimiento. No se pueden cambiar el tipo, importe, fecha, cuenta ni categoría.</p>
+            <?php endif; ?>
+
             <div class="row g-3">
 
                 <div class="col-md-6">
@@ -123,7 +130,7 @@ $etiquetas = $etiquetasForm->getOpciones();
                     <?= $form->field($model, 'clase_movimiento_id')
                         ->dropDownList(
                             Categoria::getClasesMovimiento(),
-                            ['class' => 'form-select']
+                            ['class' => 'form-select', 'disabled' => $pagoVinculado]
                         ) ?>
 
                 </div>
@@ -131,7 +138,7 @@ $etiquetas = $etiquetasForm->getOpciones();
                 <div class="col-md-6">
 
                     <?= $form->field($model, 'fecha')
-                        ->input('date') ?>
+                        ->input('date', ['readonly' => $pagoVinculado]) ?>
 
                 </div>
 
@@ -176,6 +183,7 @@ $etiquetas = $etiquetasForm->getOpciones();
                             'prompt' => 'Selecciona una cuenta',
                             'class' => 'form-select',
                             'options' => $opcionesCuentas,
+                            'disabled' => $pagoVinculado,
                         ]) ?>
 
                 </div>
@@ -187,6 +195,7 @@ $etiquetas = $etiquetasForm->getOpciones();
                             'prompt' => 'Selecciona una categoría',
                             'class' => 'form-select',
                             'options' => $opcionesCategorias,
+                            'disabled' => $pagoVinculado,
                         ]) ?>
 
                 </div>
@@ -199,6 +208,7 @@ $etiquetas = $etiquetasForm->getOpciones();
                             'max' => '9999999999.99',
                             'step' => '0.01',
                             'placeholder' => '0.00',
+                            'readonly' => $pagoVinculado,
                         ])
                         ->hint(
                             'Introduce un importe positivo. '
@@ -298,6 +308,19 @@ $etiquetas = $etiquetasForm->getOpciones();
 
     </div>
 
+    <div class="card mb-4" id="bloque-recibos">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Recibos y comprobantes digitales</h5>
+            <?= $form->field($recibosForm, 'archivos[]', ['enableClientValidation' => false])
+                ->fileInput(['multiple' => true, 'accept' => 'image/jpeg,image/png,application/pdf',
+                    'class' => 'form-control', 'id' => 'recibos-archivos'])
+                ->hint('JPG, PNG o PDF. Hasta 5 archivos por operación, máximo 5 MiB por archivo (sujeto a los límites de PHP).') ?>
+            <?php if (!$esAlta): ?>
+                <p class="form-text">Los nuevos archivos se añadirán a los existentes. Puedes ver o eliminar recibos desde la ficha.</p>
+            <?php endif; ?>
+        </div>
+    </div>
+
     <div class="form-group mb-4">
 
         <?= Html::submitButton(
@@ -388,7 +411,15 @@ if (grupo) {
     grupo.addEventListener('change', actualizarCuentas);
 }
 
+function actualizarRecibos() {
+    const esGasto = tipo.value === 'G';
+    document.getElementById('bloque-recibos').hidden = !esGasto;
+    document.getElementById('recibos-archivos').disabled = !esGasto;
+}
+
 tipo.addEventListener('change', actualizarCategorias);
+tipo.addEventListener('change', actualizarRecibos);
+actualizarRecibos();
 
 actualizarCuentas();
 actualizarCategorias();

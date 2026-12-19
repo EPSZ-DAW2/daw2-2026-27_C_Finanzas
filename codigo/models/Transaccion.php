@@ -120,6 +120,8 @@ class Transaccion extends \yii\db\ActiveRecord
             [['cuenta_id'], 'validarCuenta'],
 
             [['categoria_id'], 'validarCategoria'],
+
+            [['importe'], 'validarPagoVinculado', 'skipOnError' => false],
         ];
     }
 
@@ -186,7 +188,9 @@ class Transaccion extends \yii\db\ActiveRecord
             return;
         }
 
-        if ((int) $categoria->activa !== 1) {
+        if ((int) $categoria->activa !== 1
+            && ($this->isNewRecord
+                || (int) $this->categoria_id !== (int) $this->getOldAttribute('categoria_id'))) {
             $this->addError(
                 $attribute,
                 'La categoría seleccionada no está activa.'
@@ -199,6 +203,27 @@ class Transaccion extends \yii\db\ActiveRecord
                 $attribute,
                 'La categoría no corresponde al tipo de movimiento.'
             );
+        }
+    }
+
+    /** Un pago ya enlazado a un vencimiento conserva sus datos financieros. */
+    public function validarPagoVinculado($attribute, $params): void
+    {
+        if ($this->isNewRecord || !$this->getVencimientos()->exists()) {
+            return;
+        }
+        foreach (['cuenta_id', 'categoria_id', 'fecha', 'clase_movimiento_id', 'importe'] as $campo) {
+            if ($this->hasErrors($campo)) {
+                continue;
+            }
+            $actual = $this->$campo;
+            $anterior = $this->getOldAttribute($campo);
+            $igual = $campo === 'importe'
+                ? is_numeric($actual) && number_format((float) $actual, 2, '.', '') === number_format((float) $anterior, 2, '.', '')
+                : (string) $actual === (string) $anterior;
+            if (!$igual) {
+                $this->addError($campo, 'No se puede cambiar este dato de un pago vinculado a un vencimiento.');
+            }
         }
     }
 
