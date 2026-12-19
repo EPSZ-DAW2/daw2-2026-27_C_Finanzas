@@ -12,6 +12,7 @@ use yii\db\IntegrityException;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\helpers\ArrayHelper;
+use yii\helpers\Html;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 
@@ -54,10 +55,19 @@ class CategoriaController extends Controller
         $searchModel = new CategoriaSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
 
+        // Números para las tarjetas de resumen de arriba.
+        $resumen = [
+            'gasto' => Categoria::find()->where(['clase_movimiento_id' => Categoria::CLASE_GASTO, 'categoria_id' => null])->count(),
+            'ingreso' => Categoria::find()->where(['clase_movimiento_id' => Categoria::CLASE_INGRESO, 'categoria_id' => null])->count(),
+            'subcategorias' => Categoria::find()->where(['not', ['categoria_id' => null]])->count(),
+            'pendientes' => Categoria::find()->where(['revisada' => 0])->count(),
+        ];
+
         return $this->render('index', [
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
             'listaPadres' => self::listaPadres(),
+            'resumen' => $resumen,
         ]);
     }
 
@@ -69,8 +79,17 @@ class CategoriaController extends Controller
      */
     public function actionView($id)
     {
+        $model = $this->findModel($id);
+
         return $this->render('view', [
-            'model' => $this->findModel($id),
+            'model' => $model,
+            // Cuántas cosas usan la categoría (se enseñan en tarjetas).
+            'usos' => [
+                'movimientos' => $model->getTransacciones()->count(),
+                'presupuestos' => $model->getPresupuestos()->count(),
+                'vencimientos' => $model->getVencimientos()->count(),
+                'subcategorias' => $model->getHijas()->count(),
+            ],
         ]);
     }
 
@@ -104,9 +123,21 @@ class CategoriaController extends Controller
     {
         $model = $this->findModel($id);
 
-        if ($this->request->isPost && $model->load($this->request->post()) && $this->validarPadre($model) && $model->save()) {
-            Yii::$app->session->setFlash('success', 'Categoría modificada correctamente.');
-            return $this->redirect(['view', 'id' => $model->id]);
+        if ($this->request->isPost && $model->load($this->request->post())
+            && $this->validarPadre($model) && $this->validarCambioClase($model)) {
+            $seDesactiva = $model->getOldAttribute('activa') && !$model->activa;
+            if ($model->save()) {
+                $mensaje = 'Categoría modificada correctamente.';
+                if ($seDesactiva) {
+                    // Sus presupuestos dejan de contar (y de generar alertas) hasta que se cambien de categoría.
+                    $n = Presupuesto::updateAll(['activo' => 0], ['categoria_id' => $model->id, 'activo' => 1]);
+                    if ($n > 0) {
+                        $mensaje .= " Se han desactivado $n presupuesto(s) de esta categoría.";
+                    }
+                }
+                Yii::$app->session->setFlash('success', $mensaje);
+                return $this->redirect(['view', 'id' => $model->id]);
+            }
         }
 
         return $this->render('update', [
@@ -116,8 +147,9 @@ class CategoriaController extends Controller
     }
 
     /**
-     * Borrado de una categoría. Si tiene movimientos, presupuestos,
-     * vencimientos o subcategorías, la BD no deja borrarla (RESTRICT).
+     * Borrado de una categoría. Solo se puede borrar si no se usa en ningún sitio.
+     * Se comprueba antes de borrar porque los vencimientos tienen la FK con SET NULL
+     * y se quedarían sin categoría sin avisar (el resto son RESTRICT).
      * @param int $id
      * @return \yii\web\Response
      * @throws NotFoundHttpException
@@ -125,13 +157,21 @@ class CategoriaController extends Controller
     public function actionDelete($id)
     {
         $model = $this->findModel($id);
+        $nombre = Html::encode($model->nombre);
+        $usos = $this->usosDeCategoria($model);
+
+        if (!empty($usos)) {
+            Yii::$app->session->setFlash('error', 'No se puede eliminar "' . $nombre . '" porque tiene '
+                . implode(', ', $usos) . '. Puedes desactivarla o unificarla con otra categoría.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
         try {
             $model->delete();
-            Yii::$app->session->setFlash('success', 'Categoría "' . $model->nombre . '" eliminada.');
+            Yii::$app->session->setFlash('success', 'Categoría "' . $nombre . '" eliminada.');
         } catch (IntegrityException $e) {
-            Yii::$app->session->setFlash('error', 'No se puede eliminar "' . $model->nombre
-                . '" porque tiene subcategorías, movimientos, presupuestos o vencimientos. '
-                . 'Puedes desactivarla o unificarla con otra categoría.');
+            // Por si otro usuario la ha usado justo entre la comprobación y el borrado.
+            Yii::$app->session->setFlash('error', 'No se puede eliminar "' . $nombre . '" porque está en uso.');
         }
 
         return $this->redirect(['index']);
@@ -144,7 +184,8 @@ class CategoriaController extends Controller
      */
     public function actionUnificar()
     {
-        $origenId = $this->request->post('origen_id');
+        // Desde la ficha de una categoría se llega con ?origen=id para dejarla ya elegida.
+        $origenId = $this->request->post('origen_id', $this->request->get('origen'));
         $destinoId = $this->request->post('destino_id');
 
         if ($this->request->isPost) {
@@ -156,6 +197,8 @@ class CategoriaController extends Controller
                 $error = 'Selecciona las dos categorías.';
             } elseif ($origen->id == $destino->id) {
                 $error = 'La categoría duplicada y la que se conserva no pueden ser la misma.';
+            } elseif (!$destino->activa) {
+                $error = 'La categoría que se conserva tiene que estar activa.';
             } elseif ($origen->clase_movimiento_id !== $destino->clase_movimiento_id) {
                 $error = 'Solo se pueden unificar categorías del mismo tipo (las dos de ingreso o las dos de gasto).';
             } elseif ($destino->categoria_id !== null && $destino->categoria_id != $origen->id
@@ -182,7 +225,8 @@ class CategoriaController extends Controller
                     $origen->delete();
                     $transaction->commit();
 
-                    Yii::$app->session->setFlash('success', "Categoría \"$nombreOrigen\" unificada en \"{$destino->nombre}\": "
+                    Yii::$app->session->setFlash('success', 'Categoría "' . Html::encode($nombreOrigen) . '" unificada en "'
+                        . Html::encode($destino->nombre) . "\": "
                         . "$nMov movimientos, $nPres presupuestos, $nVenc vencimientos y $nHijas subcategorías trasladados.");
                     return $this->redirect(['view', 'id' => $destino->id]);
                 } catch (\Throwable $e) {
@@ -200,7 +244,8 @@ class CategoriaController extends Controller
                 Categoria::find()->orderBy(['clase_movimiento_id' => SORT_ASC, 'nombre' => SORT_ASC])->all(),
                 'id',
                 function ($c) {
-                    return $c->nombre . ' (' . (Categoria::getClasesMovimiento()[$c->clase_movimiento_id] ?? $c->clase_movimiento_id) . ')';
+                    return $c->nombre . ' (' . (Categoria::getClasesMovimiento()[$c->clase_movimiento_id] ?? $c->clase_movimiento_id) . ')'
+                        . ($c->activa ? '' : ' - inactiva');
                 }
             ),
             'origenId' => $origenId,
@@ -243,6 +288,47 @@ class CategoriaController extends Controller
             $model->addError('categoria_id', 'La categoría padre debe ser del mismo tipo (ingreso o gasto).');
         }
         return !$model->hasErrors();
+    }
+
+    /**
+     * No deja cambiar una categoría de ingreso a gasto (o al revés) si ya se usa:
+     * los movimientos, presupuestos y subcategorías que tiene quedarían con el tipo equivocado.
+     * @param Categoria $model
+     * @return bool
+     */
+    protected function validarCambioClase(Categoria $model)
+    {
+        if ($model->isNewRecord || !$model->isAttributeChanged('clase_movimiento_id', false)) {
+            return true;
+        }
+        $usos = $this->usosDeCategoria($model);
+        if (!empty($usos)) {
+            $model->addError('clase_movimiento_id', 'No se puede cambiar el tipo porque la categoría ya tiene '
+                . implode(', ', $usos) . '.');
+        }
+        return !$model->hasErrors();
+    }
+
+    /**
+     * Lista de cosas que usan la categoría (para los mensajes de error).
+     * @param Categoria $model
+     * @return string[] vacío si no se usa en ningún sitio
+     */
+    protected function usosDeCategoria(Categoria $model)
+    {
+        $usos = [];
+        $cuentas = [
+            ['subcategoría', 'subcategorías', $model->getHijas()->count()],
+            ['movimiento', 'movimientos', $model->getTransacciones()->count()],
+            ['presupuesto', 'presupuestos', $model->getPresupuestos()->count()],
+            ['vencimiento', 'vencimientos', $model->getVencimientos()->count()],
+        ];
+        foreach ($cuentas as [$singular, $plural, $n]) {
+            if ($n > 0) {
+                $usos[] = $n . ' ' . ($n == 1 ? $singular : $plural);
+            }
+        }
+        return $usos;
     }
 
     /**

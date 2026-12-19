@@ -11,8 +11,13 @@
 defined('YII_DEBUG') or define('YII_DEBUG', true);
 defined('YII_ENV') or define('YII_ENV', 'dev');
 
-require __DIR__ . '/vendor/autoload.php';
-require __DIR__ . '/vendor/yiisoft/yii2/Yii.php';
+// EPSZ-DAW2: Adaptación para cargar vendor
+// desde la ubicación compartida de las librerías.
+$base = dirname(__DIR__) . '/librerias/vendor';
+defined('YII_VENDOR') or define('YII_VENDOR', $base);
+
+require YII_VENDOR . '/autoload.php';
+require YII_VENDOR . '/yiisoft/yii2/Yii.php';
 
 $config = require __DIR__ . '/config/console.php';
 

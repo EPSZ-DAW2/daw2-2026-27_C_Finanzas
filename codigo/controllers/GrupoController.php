@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use Yii;
+use yii\helpers\Html;
 use app\models\Grupo;
 use app\models\GrupoMiembro;
 use app\models\GrupoSearch;
@@ -174,28 +175,32 @@ class GrupoController extends Controller
 
     /**
      * Borrar un grupo. Solo el responsable o el sysadmin.
-     * Si el grupo ya tiene datos (cuentas, movimientos...), la base de datos no deja borrarlo.
+     * Un grupo con datos (cuentas, movimientos, presupuestos, metas, vencimientos, avisos o informes)
+     * NO se borra: las claves de la BD pondrían esos datos a grupo_id = NULL y parecerían personales.
+     * Se bloquea la fila del grupo durante la comprobación, así nadie puede añadirle datos a la vez.
      */
     public function actionDelete($id)
     {
-        $model = $this->findModel($id);
-        $this->comprobarAcceso($model, 'borrar');
+        return $this->ejecutarConBloqueo($id, function (Grupo $grupo) {
+            $this->comprobarAcceso($grupo, 'borrar');
 
-        $nombre = $model->nombre;
-        $transaccion = Yii::$app->db->beginTransaction();
-        try {
-            GrupoMiembro::deleteAll(['grupo_id' => $model->id]);
-            $model->delete();
-            $transaccion->commit();
-            Registro::registrar(Registro::CLASE_AVISO, 'grupos', 'Grupo borrado: "' . $nombre . '" (id ' . $id . ').');
-            Yii::$app->session->setFlash('success', 'Grupo borrado.');
-        } catch (\yii\db\IntegrityException $e) {
-            $transaccion->rollBack();
-            Yii::$app->session->setFlash('error', 'No se puede borrar el grupo porque ya tiene datos (cuentas, movimientos, metas...).');
-            return $this->redirect(['view', 'id' => $id]);
-        }
+            $datos = $grupo->contarDatosAsociados();
+            if ($datos !== []) {
+                $lista = [];
+                foreach ($datos as $nombre => $n) {
+                    $lista[] = $nombre . ': ' . $n;
+                }
+                return ['error', 'No se puede borrar el grupo porque tiene datos: ' . implode(', ', $lista)
+                    . '. Para conservar el historial, los datos de un grupo no se borran.', ['view', 'id' => $grupo->id], false];
+            }
 
-        return $this->redirect(['index']);
+            GrupoMiembro::deleteAll(['grupo_id' => $grupo->id]);
+            if ($grupo->delete() === false) {
+                throw new \RuntimeException('No se pudo borrar el grupo.');
+            }
+            $this->auditar(Registro::CLASE_AVISO, 'Grupo borrado: "' . $grupo->nombre . '" (id ' . $grupo->id . ').');
+            return ['success', 'Grupo borrado.', ['index']];
+        });
     }
 
     /* ======================================================================
@@ -215,7 +220,7 @@ class GrupoController extends Controller
         if ($this->request->isPost && $form->load($this->request->post())) {
             $form->grupoId = $grupo->id; // no se puede cambiar desde el formulario
             if ($form->invitar()) {
-                Yii::$app->session->setFlash('success', 'Invitación enviada a ' . $form->getUsuarioInvitado()->nick . '.');
+                Yii::$app->session->setFlash('success', 'Invitación enviada a ' . Html::encode($form->getUsuarioInvitado()->nick) . '.');
                 return $this->redirect(['view', 'id' => $grupo->id]);
             }
         }
@@ -292,7 +297,7 @@ class GrupoController extends Controller
             return $this->redirect(['invitaciones']);
         }
 
-        Yii::$app->session->setFlash('success', 'Ya formas parte del grupo "' . $invitacion->grupo->nombre . '".');
+        Yii::$app->session->setFlash('success', 'Ya formas parte del grupo "' . Html::encode($invitacion->grupo->nombre) . '".');
         return $this->redirect(['view', 'id' => $invitacion->grupo_id]);
     }
 
@@ -333,95 +338,99 @@ class GrupoController extends Controller
      * ====================================================================== */
 
     /**
-     * Cambiar el permiso (L/C/G) de un integrante. Solo gestores G del grupo o el sysadmin.
+     * Cambiar el permiso (L/C/G) de un integrante ACTIVO. Solo gestores G del grupo o el sysadmin.
      * @param int $id id de la fila de grupos_miembros
      */
     public function actionCambiarPermiso($id)
     {
-        $miembro = $this->findMiembro($id);
-        $grupo = $miembro->grupo;
-        $this->comprobarAcceso($grupo, 'gestionar');
-
         $nuevo = $this->request->post('permiso');
-        if (!array_key_exists($nuevo, GrupoMiembro::getClasesPermiso())) {
-            Yii::$app->session->setFlash('error', 'Permiso no válido.');
-            return $this->redirect(['view', 'id' => $grupo->id]);
-        }
+        $grupoId = $this->findMiembro($id)->grupo_id;
 
-        if ($error = $this->motivoNoModificable($grupo, $miembro, $nuevo)) {
-            Yii::$app->session->setFlash('error', $error);
-            return $this->redirect(['view', 'id' => $grupo->id]);
-        }
+        return $this->ejecutarConBloqueo($grupoId, function (Grupo $grupo) use ($id, $nuevo) {
+            $this->comprobarAcceso($grupo, 'gestionar');
+            $miembro = $this->bloquearMiembro($id);
 
-        $anterior = $miembro->clase_permiso_id;
-        $miembro->clase_permiso_id = $nuevo;
-        if ($miembro->save()) {
-            Registro::registrar(Registro::CLASE_INFO, 'grupos', 'Permiso cambiado en el grupo id ' . $grupo->id
+            if (!is_string($nuevo) || !array_key_exists($nuevo, GrupoMiembro::getClasesPermiso())) {
+                return ['error', 'Permiso no válido.', ['view', 'id' => $grupo->id], false];
+            }
+            if ($miembro->clase_estado_id !== GrupoMiembro::ESTADO_ACTIVO) {
+                return ['error', 'Solo se puede cambiar el permiso de un integrante activo.', ['view', 'id' => $grupo->id], false];
+            }
+            if ($miembro->clase_permiso_id === $nuevo) {
+                return ['info', 'El integrante ya tiene ese permiso.', ['view', 'id' => $grupo->id], false];
+            }
+            if ($error = $this->motivoNoModificable($grupo, $miembro, $nuevo)) {
+                return ['error', $error, ['view', 'id' => $grupo->id], false];
+            }
+
+            $anterior = $miembro->clase_permiso_id;
+            $miembro->clase_permiso_id = $nuevo;
+            if (!$miembro->save(false, ['clase_permiso_id'])) {
+                throw new \RuntimeException('No se pudo guardar el permiso.');
+            }
+            $this->auditar(Registro::CLASE_INFO, 'Permiso cambiado en el grupo id ' . $grupo->id
                 . ' para el usuario id ' . $miembro->usuario_id . ': ' . $anterior . ' -> ' . $nuevo . '.');
-            Yii::$app->session->setFlash('success', 'Permiso de ' . $miembro->usuario->nick . ' cambiado a "' . $miembro->getClasePermisoNombre() . '".');
-        } else {
-            Yii::$app->session->setFlash('error', 'No se ha podido cambiar el permiso.');
-        }
-        return $this->redirect(['view', 'id' => $grupo->id]);
+            return ['success', 'Permiso de ' . Html::encode($miembro->usuario->nick) . ' cambiado a "' . $miembro->getClasePermisoNombre() . '".', ['view', 'id' => $grupo->id]];
+        });
     }
 
     /**
      * Dar de baja a un integrante activo (estado B) o cancelar una invitación pendiente (se borra la fila).
-     * Solo gestores G del grupo o el sysadmin.
+     * Solo gestores G del grupo o el sysadmin. Una fila que ya está de baja no se toca.
      * @param int $id id de la fila de grupos_miembros
      */
     public function actionDarBaja($id)
     {
-        $miembro = $this->findMiembro($id);
-        $grupo = $miembro->grupo;
-        $this->comprobarAcceso($grupo, 'gestionar');
+        $grupoId = $this->findMiembro($id)->grupo_id;
 
-        // Invitación pendiente: se cancela borrando la fila.
-        if ($miembro->clase_estado_id === GrupoMiembro::ESTADO_INVITADO) {
-            $miembro->delete();
-            Registro::registrar(Registro::CLASE_INFO, 'grupos', 'Invitación cancelada en el grupo id ' . $grupo->id
-                . ' para el usuario id ' . $miembro->usuario_id . '.');
-            Yii::$app->session->setFlash('success', 'Invitación cancelada.');
-            return $this->redirect(['view', 'id' => $grupo->id]);
-        }
+        return $this->ejecutarConBloqueo($grupoId, function (Grupo $grupo) use ($id) {
+            $this->comprobarAcceso($grupo, 'gestionar');
+            $miembro = $this->bloquearMiembro($id);
 
-        if ($error = $this->motivoNoModificable($grupo, $miembro, null)) {
-            Yii::$app->session->setFlash('error', $error);
-            return $this->redirect(['view', 'id' => $grupo->id]);
-        }
+            if ($miembro->clase_estado_id === GrupoMiembro::ESTADO_INVITADO) {
+                if ($miembro->delete() === false) {
+                    throw new \RuntimeException('No se pudo cancelar la invitación.');
+                }
+                $this->auditar(Registro::CLASE_INFO, 'Invitación cancelada en el grupo id ' . $grupo->id
+                    . ' para el usuario id ' . $miembro->usuario_id . '.');
+                return ['success', 'Invitación cancelada.', ['view', 'id' => $grupo->id]];
+            }
+            if ($miembro->clase_estado_id !== GrupoMiembro::ESTADO_ACTIVO) {
+                return ['info', 'Ese integrante ya no forma parte del grupo.', ['view', 'id' => $grupo->id], false];
+            }
+            if ($error = $this->motivoNoModificable($grupo, $miembro, null)) {
+                return ['error', $error, ['view', 'id' => $grupo->id], false];
+            }
 
-        $this->darDeBaja($miembro);
-        Registro::registrar(Registro::CLASE_AVISO, 'grupos', 'Baja en el grupo id ' . $grupo->id
-            . ' del usuario id ' . $miembro->usuario_id . '.');
-        Yii::$app->session->setFlash('success', $miembro->usuario->nick . ' ya no forma parte del grupo.');
-        return $this->redirect(['view', 'id' => $grupo->id]);
+            $this->darDeBaja($miembro);
+            $this->auditar(Registro::CLASE_AVISO, 'Baja en el grupo id ' . $grupo->id
+                . ' del usuario id ' . $miembro->usuario_id . '.');
+            return ['success', Html::encode($miembro->usuario->nick) . ' ya no forma parte del grupo.', ['view', 'id' => $grupo->id]];
+        });
     }
 
     /**
-     * El usuario conectado abandona el grupo.
+     * El usuario conectado abandona el grupo (salvo el responsable y el último gestor).
      * @param int $id id del grupo
      */
     public function actionSalir($id)
     {
-        $grupo = $this->findModel($id);
-        $miembro = GrupoMiembro::findOne([
-            'grupo_id' => $grupo->id,
-            'usuario_id' => Yii::$app->user->id,
-            'clase_estado_id' => GrupoMiembro::ESTADO_ACTIVO,
-        ]);
-        if ($miembro === null) {
-            throw new NotFoundHttpException('No eres miembro de este grupo.');
-        }
+        return $this->ejecutarConBloqueo($id, function (Grupo $grupo) {
+            $miembro = GrupoMiembro::findBySql(
+                'SELECT * FROM ' . GrupoMiembro::tableName() . ' WHERE grupo_id = :g AND usuario_id = :u FOR UPDATE',
+                [':g' => $grupo->id, ':u' => (int)Yii::$app->user->id]
+            )->one();
+            if ($miembro === null || $miembro->clase_estado_id !== GrupoMiembro::ESTADO_ACTIVO) {
+                throw new NotFoundHttpException('No eres miembro de este grupo.');
+            }
+            if ($error = $this->motivoNoModificable($grupo, $miembro, null)) {
+                return ['error', $error, ['view', 'id' => $grupo->id], false];
+            }
 
-        if ($error = $this->motivoNoModificable($grupo, $miembro, null)) {
-            Yii::$app->session->setFlash('error', $error);
-            return $this->redirect(['view', 'id' => $grupo->id]);
-        }
-
-        $this->darDeBaja($miembro);
-        Registro::registrar(Registro::CLASE_INFO, 'grupos', 'El usuario ha salido del grupo id ' . $grupo->id . '.');
-        Yii::$app->session->setFlash('success', 'Has salido del grupo "' . $grupo->nombre . '".');
-        return $this->redirect(['index']);
+            $this->darDeBaja($miembro);
+            $this->auditar(Registro::CLASE_INFO, 'El usuario ha salido del grupo id ' . $grupo->id . '.');
+            return ['success', 'Has salido del grupo "' . Html::encode($grupo->nombre) . '".', ['index']];
+        });
     }
 
     /**
@@ -470,7 +479,7 @@ class GrupoController extends Controller
             }
             $tx->commit();
 
-            Yii::$app->session->setFlash('success', 'Ahora ' . $miembro->usuario->nick . ' es responsable del grupo.');
+            Yii::$app->session->setFlash('success', 'Ahora ' . Html::encode($miembro->usuario->nick) . ' es responsable del grupo.');
         } catch (NotFoundHttpException $e) {
             $tx->rollBack();
             throw $e;
@@ -486,6 +495,73 @@ class GrupoController extends Controller
         }
 
         return $this->redirect(['view', 'id' => $id]);
+    }
+
+    /**
+     * Ejecuta una operación sobre un grupo dentro de una transacción, con la fila del grupo bloqueada
+     * (SELECT ... FOR UPDATE). Así dos cambios a la vez sobre el mismo grupo se hacen uno detrás de otro.
+     *
+     * La operación recibe el grupo y devuelve [tipoMensaje, mensaje, rutaRedirect, confirmar = true].
+     * Con confirmar = false se deshace todo (no se ha cambiado nada).
+     * Si lanza una excepción HTTP (403, 404...) se deshace y se propaga; cualquier otro error se deshace
+     * y se muestra un mensaje genérico.
+     */
+    protected function ejecutarConBloqueo($grupoId, callable $operacion)
+    {
+        $db = Yii::$app->db;
+        $tx = $db->beginTransaction();
+        try {
+            $fila = $db->createCommand('SELECT id FROM {{%grupos}} WHERE id = :id FOR UPDATE', [':id' => (int)$grupoId])->queryScalar();
+            if ($fila === false) {
+                throw new NotFoundHttpException('El grupo no existe.');
+            }
+            $grupo = Grupo::findOne((int)$grupoId);
+
+            $resultado = $operacion($grupo);
+            [$tipo, $mensaje, $ruta] = $resultado;
+            $confirmar = $resultado[3] ?? true;
+
+            if ($confirmar) {
+                $tx->commit();
+            } else {
+                $tx->rollBack();
+            }
+            Yii::$app->session->setFlash($tipo, $mensaje);
+            return $this->redirect($ruta);
+        } catch (\yii\web\HttpException $e) {
+            if ($tx->isActive) {
+                $tx->rollBack();
+            }
+            throw $e;
+        } catch (\Throwable $e) {
+            if ($tx->isActive) {
+                $tx->rollBack();
+            }
+            Yii::error($e->getMessage(), __METHOD__);
+            Yii::$app->session->setFlash('error', 'No se ha podido completar la operación. No se ha cambiado nada.');
+            return $this->redirect(['view', 'id' => (int)$grupoId]);
+        }
+    }
+
+    /** Bloquea y devuelve una fila de grupos_miembros (dentro de la transacción) o lanza 404. */
+    protected function bloquearMiembro($id)
+    {
+        $miembro = GrupoMiembro::findBySql(
+            'SELECT * FROM ' . GrupoMiembro::tableName() . ' WHERE id = :id FOR UPDATE',
+            [':id' => (int)$id]
+        )->one();
+        if ($miembro === null) {
+            throw new NotFoundHttpException('El integrante no existe.');
+        }
+        return $miembro;
+    }
+
+    /** Guarda la auditoría; si no se puede, lanza excepción para deshacer la operación. */
+    protected function auditar($clase, $texto)
+    {
+        if (!Registro::registrar($clase, 'grupos', $texto)) {
+            throw new \RuntimeException('No se pudo guardar la auditoría.');
+        }
     }
 
     /**
@@ -519,7 +595,10 @@ class GrupoController extends Controller
     {
         $miembro->clase_estado_id = GrupoMiembro::ESTADO_BAJA;
         $miembro->fecha_baja = new Expression('NOW()');
-        return $miembro->save(false);
+        if (!$miembro->save(false, ['clase_estado_id', 'fecha_baja'])) {
+            throw new \RuntimeException('No se pudo dar de baja al integrante.');
+        }
+        return true;
     }
 
     /**

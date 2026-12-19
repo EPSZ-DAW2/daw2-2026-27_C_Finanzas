@@ -74,6 +74,12 @@ class InvitacionForm extends Model
             return;
         }
 
+        // C1 (REV): una cuenta sin confirmar no puede formar parte de un grupo.
+        if ((int)$usuario->confirmado !== Usuario::CONFIRMADO_SI) {
+            $this->addError($attribute, 'Ese usuario todavía no ha confirmado su cuenta y no se le puede invitar.');
+            return;
+        }
+
         $fila = GrupoMiembro::findOne(['grupo_id' => $this->grupoId, 'usuario_id' => $usuario->id]);
 
         if ($fila !== null && $fila->clase_estado_id === GrupoMiembro::ESTADO_ACTIVO) {
@@ -107,9 +113,10 @@ class InvitacionForm extends Model
                 'SELECT * FROM ' . Usuario::tableName() . ' WHERE id = :id FOR UPDATE',
                 [':id' => (int)$this->_usuarioInvitado->id]
             )->one();
-            if ($usuario === null || $usuario->bajaAceptada || (int)$usuario->bloqueado !== Usuario::BLOQUEADO_NO) {
+            if ($usuario === null || $usuario->bajaAceptada || (int)$usuario->bloqueado !== Usuario::BLOQUEADO_NO
+                || (int)$usuario->confirmado !== Usuario::CONFIRMADO_SI) {
                 $tx->rollBack();
-                $this->addError('usuario', 'Ese usuario ya no se puede invitar (está bloqueado o dado de baja).');
+                $this->addError('usuario', 'Ese usuario ya no se puede invitar (está bloqueado, dado de baja o sin confirmar).');
                 return false;
             }
 

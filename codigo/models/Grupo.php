@@ -88,18 +88,19 @@ class Grupo extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['descripcion', 'crea_usuario_id', 'modi_usuario_id', 'modi_fecha', 'notas_admin'], 'default', 'value' => null],
+            [['descripcion', 'notas_admin', '!crea_usuario_id', '!modi_usuario_id', '!modi_fecha'], 'default', 'value' => null],
             [['divisa'], 'default', 'value' => 'EUR'],
             [['nombre'], 'trim'],
-            [['nombre', 'gestor_usuario_id'], 'required'],
+            [['nombre', '!gestor_usuario_id'], 'required'],
             [['descripcion', 'notas_admin'], 'string'],
-            [['gestor_usuario_id', 'crea_usuario_id', 'modi_usuario_id'], 'integer'],
-            [['crea_fecha', 'modi_fecha'], 'safe'],
+            // El prefijo ! valida el atributo pero NO deja cargarlo desde un formulario (asignación masiva).
+            [['!gestor_usuario_id', '!crea_usuario_id', '!modi_usuario_id'], 'integer'],
+            [['!crea_fecha', '!modi_fecha'], 'safe'],
             [['nombre'], 'string', 'max' => 100],
             [['divisa'], 'match', 'pattern' => '/^[A-Z]{3}$/', 'message' => 'La divisa debe ser un código de 3 letras en mayúsculas (ej: EUR).'],
-            [['crea_usuario_id'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['crea_usuario_id' => 'id']],
-            [['gestor_usuario_id'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['gestor_usuario_id' => 'id']],
-            [['modi_usuario_id'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['modi_usuario_id' => 'id']],
+            [['!crea_usuario_id'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['crea_usuario_id' => 'id']],
+            [['!gestor_usuario_id'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['gestor_usuario_id' => 'id']],
+            [['!modi_usuario_id'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['modi_usuario_id' => 'id']],
         ];
     }
 
@@ -143,6 +144,33 @@ class Grupo extends \yii\db\ActiveRecord
                 throw new \yii\base\Exception('No se pudo añadir al responsable como miembro del grupo.');
             }
         }
+    }
+
+    /**
+     * Cuenta los datos que dependen del grupo. Un grupo con datos no se puede borrar:
+     * si se borrara, esos datos se quedarían con grupo_id = NULL y parecerían personales.
+     *
+     * @return array<string, int> [descripción => número de filas], solo las que tienen datos.
+     */
+    public function contarDatosAsociados()
+    {
+        $relaciones = [
+            'cuentas' => $this->getCuentas(),
+            'movimientos' => $this->getTransacciones(),
+            'presupuestos' => $this->getPresupuestos(),
+            'metas' => $this->getMetas(),
+            'vencimientos' => $this->getVencimientos(),
+            'avisos' => $this->getUsuariosAvisos(),
+            'informes' => $this->getInformes(),
+        ];
+        $datos = [];
+        foreach ($relaciones as $nombre => $consulta) {
+            $n = (int)$consulta->count();
+            if ($n > 0) {
+                $datos[$nombre] = $n;
+            }
+        }
+        return $datos;
     }
 
     /* ---------- Permisos sobre este grupo (atajos de GrupoMiembro) ---------- */

@@ -2,19 +2,32 @@
 
 use yii\helpers\Html;
 
-/** @var app\models\Presupuesto $model */
+/**
+ * Barra de consumo de un presupuesto (se usa en el listado y en la ficha).
+ * @var app\models\Presupuesto $model
+ * @var bool $grande true en la ficha: barra más alta y texto más grande
+ */
 
+$grande = $grande ?? false;
+$f = Yii::$app->formatter;
 $gastado = $model->getGastado();
-$pct = $model->getPorcentajeConsumido();
-$pctTexto = Yii::$app->formatter->asDecimal($model->getPorcentajeExacto(), 1);
+$pct = min($model->getPorcentajeConsumido(), 100);
+$pctTexto = $f->asDecimal($model->getPorcentajeExacto(), 1);
 $estado = $model->getEstadoConsumo();
 $color = ['ok' => 'bg-success', 'aviso' => 'bg-warning', 'superado' => 'bg-danger'][$estado];
-$texto = ['ok' => '', 'aviso' => ' · cerca del límite', 'superado' => ' · límite superado'][$estado];
+if (!$model->estaVigente()) {
+    // Inactivo o fuera de fechas: se muestra el último (o primer) periodo, en gris.
+    $color = 'bg-secondary';
+}
 ?>
-<div style="min-width:180px">
-    <div class="progress" role="progressbar" aria-valuenow="<?= min($pct, 100) ?>" aria-valuemin="0" aria-valuemax="100" style="height:10px">
-        <div class="progress-bar <?= $color ?>" style="width: <?= min($pct, 100) ?>%"></div>
+<div style="min-width:170px">
+    <div class="progress" role="progressbar" aria-label="Consumo del presupuesto"
+         aria-valuenow="<?= $pct ?>" aria-valuemin="0" aria-valuemax="100" style="height:<?= $grande ? '14px' : '8px' ?>">
+        <div class="progress-bar <?= $color ?>" style="width: <?= $pct ?>%"></div>
     </div>
-    <small><?= Html::encode(Yii::$app->formatter->asDecimal($gastado, 2)) ?> € de
-        <?= Html::encode(Yii::$app->formatter->asDecimal($model->importe_limite, 2)) ?> € (<?= $pctTexto ?> %<?= $texto ?>)</small>
+    <div class="d-flex justify-content-between gap-2 mt-1 <?= $grande ? '' : 'small' ?>">
+        <span><?= Html::encode($f->asCurrency($gastado, 'EUR')) ?>
+            <span class="text-body-secondary">de <?= Html::encode($f->asCurrency($model->importe_limite, 'EUR')) ?></span></span>
+        <span class="fw-semibold"><?= $pctTexto ?> %</span>
+    </div>
 </div>

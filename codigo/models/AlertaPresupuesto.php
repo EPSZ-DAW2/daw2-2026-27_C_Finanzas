@@ -125,20 +125,17 @@ class AlertaPresupuesto
 
     private static function destinatarios(Presupuesto $p): array
     {
-        $q = Usuario::find()->alias('u')->select('u.id')
-            ->where(['u.confirmado' => 1, 'u.bloqueado' => 0]);
         if ($p->grupo_id === null) {
-            $q->andWhere(['u.id' => $p->usuario_id]);
-        } else {
-            $q->innerJoin(['gm' => GrupoMiembro::tableName()], 'gm.usuario_id = u.id')
-                ->andWhere([
-                    'gm.grupo_id' => $p->grupo_id,
-                    'gm.clase_estado_id' => GrupoMiembro::ESTADO_ACTIVO,
-                    'gm.clase_permiso_id' => [GrupoMiembro::PERMISO_LECTURA,
-                        GrupoMiembro::PERMISO_COLABORADOR, GrupoMiembro::PERMISO_GESTOR],
-                ]);
+            $uid = (int) $p->usuario_id;
+
+            return GrupoMiembro::cuentaOperativa($uid)
+                ? [$uid]
+                : [];
         }
-        return array_map('intval', $q->distinct()->column());
+
+        return GrupoMiembro::idsUsuariosActivosDelGrupo(
+            (int) $p->grupo_id
+        );
     }
 
     private static function notificar(Presupuesto $p, string $fecha, string $estado): int
@@ -147,11 +144,29 @@ class AlertaPresupuesto
         $titulo = ($estado === 'superado' ? 'Límite de presupuesto alcanzado' : 'Aviso de presupuesto')
             . ' [' . $periodo . ']';
         [$desde, $hasta] = $p->getRangoPeriodo($fecha);
+        $divisa = 'EUR';
+
+        if ($p->grupo_id !== null) {
+            $grupo = $p->grupo;
+
+            if ($grupo === null) {
+                throw new \RuntimeException(
+                    'No se encontró el grupo del presupuesto.'
+                );
+            }
+
+            $divisa = $grupo->divisa;
+        }
+
         $texto = sprintf(
-            'Presupuesto #%d. Periodo: %s a %s. Consumo: %s EUR de %s EUR (%s%%).',
-            $p->id, $desde, $hasta,
+            'Presupuesto #%d. Periodo: %s a %s. Consumo: %s %s de %s %s (%s%%).',
+            $p->id,
+            $desde,
+            $hasta,
             number_format($p->getGastado($fecha), 2, ',', '.'),
+            $divisa,
             number_format((float) $p->importe_limite, 2, ',', '.'),
+            $divisa,
             number_format($p->getPorcentajeExacto($fecha), 2, ',', '.')
         );
         $creados = 0;

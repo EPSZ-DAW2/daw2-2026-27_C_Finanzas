@@ -81,7 +81,8 @@ class Registro extends \yii\db\ActiveRecord
         // Asigna el usuario pasado por parámetro o, en su defecto, el usuario autenticado en sesión
         if ($usuarioId !== null) {
             $log->usuario_id = $usuarioId;
-        } elseif (!Yii::$app->user->isGuest) {
+        } elseif (Yii::$app->has('user') && !Yii::$app->user->isGuest) {
+            // En la consola (comandos yii) no existe el componente user: el registro queda sin usuario.
             $log->usuario_id = Yii::$app->user->id;
         }
 

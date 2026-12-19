@@ -2,25 +2,23 @@
 
 namespace app\models;
 
-use Yii;
-
 /**
  * Modelo correspondiente a la tabla "transacciones".
  *
  * @property int $id
  * @property int $usuario_id Usuario que registra el movimiento.
- * @property int|null $grupo_id Grupo del movimiento compartido o NULL si es personal.
- * @property int $cuenta_id Cuenta de la que sale o a la que entra el dinero.
+ * @property int|null $grupo_id Grupo del movimiento o NULL si es personal.
+ * @property int $cuenta_id Cuenta asociada al movimiento.
  * @property int $categoria_id Categoría del movimiento.
- * @property string $clase_movimiento_id Código de clase de movimiento: I=Ingreso, G=Gasto.
- * @property float $importe Importe siempre positivo; la clase de movimiento da el signo.
+ * @property string $clase_movimiento_id I=Ingreso, G=Gasto.
+ * @property float $importe Importe siempre positivo.
  * @property string $fecha Fecha del movimiento.
  * @property string $descripcion Concepto corto del movimiento.
- * @property string|null $notas Notas adicionales del usuario o NULL.
- * @property int|null $crea_usuario_id Usuario que ha creado el registro o NULL.
- * @property string|null $crea_fecha Fecha y Hora de creación del registro.
- * @property int|null $modi_usuario_id Usuario que ha modificado el registro por última vez o NULL.
- * @property string|null $modi_fecha Fecha y Hora de la última modificación o NULL.
+ * @property string|null $notas Notas adicionales.
+ * @property int|null $crea_usuario_id Usuario que creó el registro.
+ * @property string|null $crea_fecha Fecha de creación.
+ * @property int|null $modi_usuario_id Usuario que modificó el registro.
+ * @property string|null $modi_fecha Fecha de modificación.
  *
  * @property Categoria $categoria
  * @property Usuario|null $creaUsuario
@@ -49,36 +47,170 @@ class Transaccion extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['grupo_id', 'notas', 'crea_usuario_id', 'modi_usuario_id', 'modi_fecha'], 'default', 'value' => null],
+            [['grupo_id', 'notas', 'crea_usuario_id',
+                'modi_usuario_id', 'modi_fecha'],
+                'default', 'value' => null],
 
-            [['usuario_id', 'cuenta_id', 'categoria_id', 'clase_movimiento_id', 'importe', 'fecha', 'descripcion'], 'required'],
+            [['usuario_id', 'cuenta_id', 'categoria_id',
+                'clase_movimiento_id', 'importe', 'fecha',
+                'descripcion'], 'required'],
 
-            [['usuario_id', 'grupo_id', 'cuenta_id', 'categoria_id', 'crea_usuario_id', 'modi_usuario_id'], 'integer'],
+            [['usuario_id', 'grupo_id', 'cuenta_id',
+                'categoria_id', 'crea_usuario_id',
+                'modi_usuario_id'], 'integer', 'min' => 1],
 
-            [['importe'], 'number', 'min' => 0.01],
+            [['importe'], 'number',
+                'min' => 0.01,
+                'max' => 9999999999.99],
 
-            [['fecha', 'crea_fecha', 'modi_fecha'], 'safe'],
+            [['importe'], 'match',
+    'pattern' => '/^[0-9]{1,10}(\.[0-9]{1,2})?$/',
+    'message' => 'El importe debe tener como máximo dos decimales.'],
+
+            [['fecha'], 'date',
+                'format' => 'php:Y-m-d',
+                'message' => 'Introduce una fecha válida.'],
+
+            [['crea_fecha', 'modi_fecha'], 'safe'],
+
+            [['descripcion'], 'trim'],
+
+            [['descripcion'], 'required'],
 
             [['notas'], 'string'],
 
-            [['clase_movimiento_id'], 'string', 'max' => 1],
-
-            [['clase_movimiento_id'], 'in', 'range' => ['I', 'G']],
-
             [['descripcion'], 'string', 'max' => 150],
 
-            [['categoria_id'], 'exist', 'skipOnError' => true, 'targetClass' => Categoria::class, 'targetAttribute' => ['categoria_id' => 'id']],
+            [['clase_movimiento_id'], 'string', 'max' => 1],
 
-            [['crea_usuario_id'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['crea_usuario_id' => 'id']],
+            [['clase_movimiento_id'], 'in',
+                'range' => array_keys(Categoria::getClasesMovimiento())],
 
-            [['cuenta_id'], 'exist', 'skipOnError' => true, 'targetClass' => Cuenta::class, 'targetAttribute' => ['cuenta_id' => 'id']],
+            [['categoria_id'], 'exist',
+                'skipOnError' => true,
+                'targetClass' => Categoria::class,
+                'targetAttribute' => ['categoria_id' => 'id']],
 
-            [['grupo_id'], 'exist', 'skipOnError' => true, 'targetClass' => Grupo::class, 'targetAttribute' => ['grupo_id' => 'id']],
+            [['cuenta_id'], 'exist',
+                'skipOnError' => true,
+                'targetClass' => Cuenta::class,
+                'targetAttribute' => ['cuenta_id' => 'id']],
 
-            [['modi_usuario_id'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['modi_usuario_id' => 'id']],
+            [['grupo_id'], 'exist',
+                'skipOnError' => true,
+                'targetClass' => Grupo::class,
+                'targetAttribute' => ['grupo_id' => 'id']],
 
-            [['usuario_id'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['usuario_id' => 'id']],
+            [['usuario_id'], 'exist',
+                'skipOnError' => true,
+                'targetClass' => Usuario::class,
+                'targetAttribute' => ['usuario_id' => 'id']],
+
+            [['crea_usuario_id'], 'exist',
+                'skipOnError' => true,
+                'targetClass' => Usuario::class,
+                'targetAttribute' => ['crea_usuario_id' => 'id']],
+
+            [['modi_usuario_id'], 'exist',
+                'skipOnError' => true,
+                'targetClass' => Usuario::class,
+                'targetAttribute' => ['modi_usuario_id' => 'id']],
+
+            // Validaciones adicionales del Sprint 1.
+            [['cuenta_id'], 'validarCuenta'],
+
+            [['categoria_id'], 'validarCategoria'],
         ];
+    }
+
+    /**
+     * Comprueba que la cuenta existe, está activa
+     * y pertenece al ámbito de la transacción.
+     */
+    public function validarCuenta($attribute, $params)
+    {
+        if ($this->hasErrors('usuario_id')
+            || $this->hasErrors('grupo_id')) {
+            return;
+        }
+
+        $cuenta = Cuenta::findOne($this->cuenta_id);
+
+        if ($cuenta === null) {
+            $this->addError($attribute, 'La cuenta seleccionada no existe.');
+            return;
+        }
+
+        if ((int) $cuenta->activa !== 1) {
+            $this->addError($attribute, 'La cuenta seleccionada no está activa.');
+            return;
+        }
+
+        // Movimiento personal.
+        if ($this->grupo_id === null) {
+            if ($cuenta->grupo_id !== null
+                || (int) $cuenta->usuario_id !== (int) $this->usuario_id) {
+                $this->addError(
+                    $attribute,
+                    'La cuenta debe ser personal y pertenecer al usuario del movimiento.'
+                );
+            }
+
+            return;
+        }
+
+        // Movimiento compartido.
+        if ($cuenta->grupo_id === null
+            || (int) $cuenta->grupo_id !== (int) $this->grupo_id) {
+            $this->addError(
+                $attribute,
+                'La cuenta debe pertenecer al grupo del movimiento.'
+            );
+        }
+    }
+
+    /**
+     * Comprueba que la categoría está activa y que
+     * corresponde al tipo de movimiento seleccionado.
+     */
+    public function validarCategoria($attribute, $params)
+    {
+        if ($this->hasErrors('clase_movimiento_id')) {
+            return;
+        }
+
+        $categoria = Categoria::findOne($this->categoria_id);
+
+        if ($categoria === null) {
+            $this->addError($attribute, 'La categoría seleccionada no existe.');
+            return;
+        }
+
+        if ((int) $categoria->activa !== 1) {
+            $this->addError(
+                $attribute,
+                'La categoría seleccionada no está activa.'
+            );
+            return;
+        }
+
+        if ($categoria->clase_movimiento_id !== $this->clase_movimiento_id) {
+            $this->addError(
+                $attribute,
+                'La categoría no corresponde al tipo de movimiento.'
+            );
+        }
+    }
+
+    /**
+     * Devuelve el nombre legible del tipo de movimiento.
+     */
+    public function getClaseMovimientoNombre()
+    {
+        $clases = Categoria::getClasesMovimiento();
+
+        return $clases[$this->clase_movimiento_id]
+            ?? $this->clase_movimiento_id;
     }
 
     /**
@@ -106,8 +238,6 @@ class Transaccion extends \yii\db\ActiveRecord
 
     /**
      * Obtiene la categoría de la transacción.
-     *
-     * @return \yii\db\ActiveQuery
      */
     public function getCategoria()
     {
@@ -116,8 +246,6 @@ class Transaccion extends \yii\db\ActiveRecord
 
     /**
      * Obtiene el usuario que ha creado el registro.
-     *
-     * @return \yii\db\ActiveQuery
      */
     public function getCreaUsuario()
     {
@@ -125,9 +253,7 @@ class Transaccion extends \yii\db\ActiveRecord
     }
 
     /**
-     * Obtiene la cuenta asociada a la transacción.
-     *
-     * @return \yii\db\ActiveQuery
+     * Obtiene la cuenta asociada.
      */
     public function getCuenta()
     {
@@ -135,9 +261,7 @@ class Transaccion extends \yii\db\ActiveRecord
     }
 
     /**
-     * Obtiene las etiquetas asociadas a la transacción.
-     *
-     * @return \yii\db\ActiveQuery
+     * Obtiene las etiquetas asociadas.
      */
     public function getEtiquetas()
     {
@@ -146,9 +270,7 @@ class Transaccion extends \yii\db\ActiveRecord
     }
 
     /**
-     * Obtiene el grupo compartido de la transacción.
-     *
-     * @return \yii\db\ActiveQuery
+     * Obtiene el grupo compartido.
      */
     public function getGrupo()
     {
@@ -157,8 +279,6 @@ class Transaccion extends \yii\db\ActiveRecord
 
     /**
      * Obtiene el usuario que ha modificado el registro.
-     *
-     * @return \yii\db\ActiveQuery
      */
     public function getModiUsuario()
     {
@@ -166,29 +286,29 @@ class Transaccion extends \yii\db\ActiveRecord
     }
 
     /**
-     * Obtiene las relaciones entre transacciones y etiquetas.
-     *
-     * @return \yii\db\ActiveQuery
+     * Obtiene las asociaciones con etiquetas.
      */
     public function getTransaccionesEtiquetas()
     {
-        return $this->hasMany(TransaccionEtiqueta::class, ['transaccion_id' => 'id']);
+        return $this->hasMany(
+            TransaccionEtiqueta::class,
+            ['transaccion_id' => 'id']
+        );
     }
 
     /**
-     * Obtiene los recibos asociados a la transacción.
-     *
-     * @return \yii\db\ActiveQuery
+     * Obtiene los recibos asociados.
      */
     public function getTransaccionesRecibos()
     {
-        return $this->hasMany(TransaccionRecibo::class, ['transaccion_id' => 'id']);
+        return $this->hasMany(
+            TransaccionRecibo::class,
+            ['transaccion_id' => 'id']
+        );
     }
 
     /**
-     * Obtiene el usuario asociado a la transacción.
-     *
-     * @return \yii\db\ActiveQuery
+     * Obtiene el usuario asociado.
      */
     public function getUsuario()
     {
@@ -196,9 +316,7 @@ class Transaccion extends \yii\db\ActiveRecord
     }
 
     /**
-     * Obtiene los vencimientos asociados a la transacción.
-     *
-     * @return \yii\db\ActiveQuery
+     * Obtiene los vencimientos asociados.
      */
     public function getVencimientos()
     {

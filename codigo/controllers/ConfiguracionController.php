@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use Yii;
+use yii\helpers\Html;
 use app\models\Configuracion;
 use app\models\Registro;
 use yii\data\ActiveDataProvider;
@@ -77,7 +78,7 @@ class ConfiguracionController extends Controller
             if ($model->save()) {
                 Registro::registrar(Registro::CLASE_AVISO, 'configuracion',
                     'Parámetro ' . $variable . ' cambiado: "' . $anterior . '" -> "' . $model->valor . '".');
-                Yii::$app->session->setFlash('success', 'Parámetro "' . $variable . '" guardado.');
+                Yii::$app->session->setFlash('success', 'Parámetro "' . Html::encode($variable) . '" guardado.');
                 return $this->redirect(['index']);
             }
         }

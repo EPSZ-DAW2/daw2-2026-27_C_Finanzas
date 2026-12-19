@@ -197,4 +197,183 @@ class UsuarioAviso extends \yii\db\ActiveRecord
     {
         return $this->hasOne(Meta::class, ['id' => 'meta_id']);
     }
+
+    /**
+     * Indica si el aviso ya ha sido marcado como leído.
+     *
+     * @return bool
+     */
+    public function esLeido()
+    {
+        return $this->fecha_lectura !== null;
+    }
+
+    /**
+     * Indica si la consulta o incidencia ha sido aceptada por un administrador.
+     *
+     * @return bool
+     */
+    public function esAceptado()
+    {
+        return $this->fecha_aceptado !== null;
+    }
+
+    /**
+     * Indica si el registro corresponde a una consulta o incidencia dirigida al equipo administrador.
+     *
+     * @return bool
+     */
+    public function esConsultaOIncidenciaAdmin()
+    {
+        return $this->destino_usuario_id === null
+            && in_array($this->clase_aviso_id, [self::CLASE_CONSULTA, self::CLASE_INCIDENCIA], true);
+    }
+
+    /**
+     * Devuelve el número de avisos personales pendientes de lectura de un usuario.
+     *
+     * @param int $usuarioId Identificador del usuario destinatario.
+     * @return int Cantidad de avisos sin leer.
+     */
+    public static function contarNoLeidos($usuarioId)
+    {
+        return (int) static::find()
+            ->where(['destino_usuario_id' => (int) $usuarioId])
+            ->andWhere(['fecha_lectura' => null])
+            ->count();
+    }
+
+    /**
+     * Devuelve la etiqueta de clase CSS de Bootstrap para mostrar la insignia de la clase de aviso.
+     *
+     * @return string Clase de insignia Bootstrap 5.
+     */
+    public function getClaseBadge()
+    {
+        $mapa = [
+            self::CLASE_VENCIMIENTO => 'bg-warning text-dark',
+            self::CLASE_PRESUPUESTO => 'bg-danger',
+            self::CLASE_META => 'bg-success',
+            self::CLASE_INCIDENCIA => 'bg-danger',
+            self::CLASE_CONSULTA => 'bg-info text-dark',
+            self::CLASE_NOTIFICACION => 'bg-secondary',
+        ];
+        return $mapa[$this->clase_aviso_id] ?? 'bg-secondary';
+    }
+
+    /**
+     * Elimina los avisos ya leídos cuya lectura sea anterior a los días configurados,
+     * protegiendo las consultas/incidencias sin aceptar y los avisos vigentes cuya
+     * eliminación provocaría regeneración duplicada en alertas de presupuesto o vencimiento.
+     *
+     * @param int|null $dias Días de retención; si es null se lee de Configuracion::DIAS_RETENCION_AVISOS.
+     * @return array{eliminados: int, protegidos: int, dias: int, fechaCorte: string}
+     */
+    public static function purgarLeidos($dias = null)
+    {
+        $diasRetencion = $dias !== null
+            ? max(1, (int) $dias)
+            : max(1, Configuracion::getEntero(Configuracion::DIAS_RETENCION_AVISOS, 30));
+
+        $fechaCorte = (new \DateTimeImmutable('-' . $diasRetencion . ' days'))->format('Y-m-d H:i:s');
+        $hoy = date('Y-m-d');
+
+        $candidatos = static::find()
+            ->with(['vencimiento', 'presupuesto'])
+            ->where(['not', ['fecha_lectura' => null]])
+            ->andWhere(['<', 'fecha_lectura', $fechaCorte])
+            ->all();
+
+        $idsEliminar = [];
+        $protegidos = 0;
+
+        foreach ($candidatos as $aviso) {
+            if (self::debeProtegerDePurga($aviso, $hoy)) {
+                $protegidos++;
+                continue;
+            }
+            $idsEliminar[] = (int) $aviso->id;
+        }
+
+        $eliminados = 0;
+        if (!empty($idsEliminar)) {
+            $tx = static::getDb()->beginTransaction();
+            try {
+                $eliminados = (int) static::deleteAll(['id' => $idsEliminar]);
+                $tx->commit();
+            } catch (\Throwable $e) {
+                if ($tx->isActive) {
+                    $tx->rollBack();
+                }
+                throw $e;
+            }
+        }
+
+        return [
+            'eliminados' => $eliminados,
+            'protegidos' => $protegidos,
+            'dias' => $diasRetencion,
+            'fechaCorte' => $fechaCorte,
+        ];
+    }
+
+    /**
+     * Comprueba si un aviso leído debe conservarse para mantener la deduplicación vigente
+     * o evitar la pérdida de incidencias pendientes de gestión.
+     *
+     * @param UsuarioAviso $aviso Registro candidato a purga.
+     * @param string $hoy Fecha actual en formato Y-m-d.
+     * @return bool True si el aviso sigue vigente y no debe borrarse.
+     */
+    protected static function debeProtegerDePurga(self $aviso, $hoy)
+    {
+        if ($aviso->destino_usuario_id === null && $aviso->fecha_aceptado === null) {
+            return true;
+        }
+
+        if ($aviso->clase_aviso_id === self::CLASE_VENCIMIENTO && $aviso->vencimiento !== null) {
+            if ((int) $aviso->vencimiento->pagado === 0) {
+                return true;
+            }
+        }
+
+        if ($aviso->clase_aviso_id === self::CLASE_PRESUPUESTO && $aviso->presupuesto !== null) {
+            $presupuesto = $aviso->presupuesto;
+            if ($presupuesto->estaVigente($hoy)) {
+                $etiquetaPeriodo = self::clavePeriodoPresupuesto($presupuesto, $hoy);
+                if (strpos((string) $aviso->titulo, '[' . $etiquetaPeriodo . ']') !== false) {
+                    return true;
+                }
+                if ($aviso->titulo === 'Te acercas a tu límite') {
+                    [$inicio, $fin] = $presupuesto->getRangoPeriodo($hoy);
+                    $fechaAviso = substr((string) $aviso->fecha_aviso, 0, 10);
+                    if ($fechaAviso >= $inicio && $fechaAviso <= $fin) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Calcula el identificador del periodo natural de un presupuesto en la fecha indicada.
+     *
+     * @param Presupuesto $presupuesto Presupuesto relacionado.
+     * @param string $fecha Fecha de referencia Y-m-d.
+     * @return string Etiqueta de periodo coherente con AlertaPresupuesto.
+     */
+    protected static function clavePeriodoPresupuesto(Presupuesto $presupuesto, $fecha)
+    {
+        $dt = new \DateTimeImmutable($fecha);
+        switch ($presupuesto->clase_periodo_id) {
+            case Presupuesto::PERIODO_SEMANAL:
+                return $dt->format('o-\WW');
+            case Presupuesto::PERIODO_ANUAL:
+                return $dt->format('Y');
+            default:
+                return $dt->format('Y-m');
+        }
+    }
 }

@@ -6,6 +6,7 @@ use Yii;
 use app\models\Categoria;
 use app\models\Grupo;
 use app\models\Presupuesto;
+use app\models\SimuladorForm;
 use app\models\PresupuestoSearch;
 use app\models\Registro;
 use yii\filters\AccessControl;
@@ -35,6 +36,11 @@ class PresupuestoController extends Controller
             'access' => [
                 'class' => AccessControl::class,
                 'rules' => [
+                    [
+                        // El simulador es público: lo puede usar cualquier visitante sin iniciar sesión.
+                        'actions' => ['simulador'],
+                        'allow' => true,
+                    ],
                     [
                         'allow' => true,
                         'roles' => ['@'],
@@ -68,11 +74,34 @@ class PresupuestoController extends Controller
             ]);
         }
 
+        // Tarjetas de resumen: se cuentan todos los presupuestos activos que el usuario puede ver
+        // (sin aplicar los filtros del buscador).
+        $visibles = Presupuesto::find()->with('categoria')->where(['activo' => 1]);
+        if (!$this->esSysadmin()) {
+            $uid = Yii::$app->user->id;
+            $visibles->andWhere(['or',
+                ['usuario_id' => $uid, 'grupo_id' => null],
+                ['grupo_id' => Presupuesto::idsGruposDelUsuario($uid) ?: [0]],
+            ]);
+        }
+        $resumen = ['activos' => 0, 'aviso' => 0, 'superado' => 0];
+        foreach ($visibles->all() as $p) {
+            if (!$p->estaVigente()) {
+                continue;
+            }
+            $resumen['activos']++;
+            $estado = $p->getEstadoConsumo();
+            if (isset($resumen[$estado])) {
+                $resumen[$estado]++;
+            }
+        }
+
         return $this->render('index', [
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
             'listaCategorias' => $this->listaCategorias(),
             'listaGruposVisibles' => $this->listaGrupos(false),
+            'resumen' => $resumen,
         ]);
     }
 
@@ -89,6 +118,24 @@ class PresupuestoController extends Controller
         return $this->render('view', [
             'model' => $model,
             'puedeEditar' => $model->puedeEditar(Yii::$app->user->id, $this->esSysadmin()),
+        ]);
+    }
+
+    /**
+     * Simulador público de presupuestos (no necesita iniciar sesión).
+     * El visitante pone sus ingresos y el % para cada categoría y ve el reparto,
+     * el ahorro y unas recomendaciones. No se guarda nada en la BD.
+     * El formulario va por GET para que el resultado se pueda volver a abrir o compartir.
+     * @return string
+     */
+    public function actionSimulador()
+    {
+        $model = new SimuladorForm();
+        $calculado = $model->load($this->request->get()) && $model->validate();
+
+        return $this->render('simulador', [
+            'model' => $model,
+            'calculado' => $calculado,
         ]);
     }
 
@@ -144,7 +191,7 @@ class PresupuestoController extends Controller
 
         return $this->render('update', [
             'model' => $model,
-            'listaCategorias' => $this->listaCategorias(),
+            'listaCategorias' => $this->listaCategorias($model->getOldAttribute('categoria_id')),
             'listaGrupos' => $this->listaGrupos(true),
         ]);
     }
@@ -221,9 +268,12 @@ class PresupuestoController extends Controller
 
     /**
      * Categorías de gasto activas, con las hijas debajo de su padre.
+     * Al editar, si la categoría actual del presupuesto está desactivada, se añade al final
+     * marcada como desactivada para que el formulario no la pierda.
+     * @param int|null $categoriaActual
      * @return array id => nombre
      */
-    protected function listaCategorias()
+    protected function listaCategorias($categoriaActual = null)
     {
         $lista = [];
         $principales = Categoria::find()->where(['categoria_id' => null, 'clase_movimiento_id' => Categoria::CLASE_GASTO, 'activa' => 1])
@@ -232,6 +282,12 @@ class PresupuestoController extends Controller
             $lista[$p->id] = $p->nombre;
             foreach ($p->getHijas()->andWhere(['activa' => 1])->orderBy(['nombre' => SORT_ASC])->all() as $h) {
                 $lista[$h->id] = '— ' . $h->nombre;
+            }
+        }
+        if ($categoriaActual !== null && !isset($lista[$categoriaActual])) {
+            $actual = Categoria::findOne($categoriaActual);
+            if ($actual !== null) {
+                $lista[$actual->id] = $actual->nombre . ' (desactivada)';
             }
         }
         return $lista;

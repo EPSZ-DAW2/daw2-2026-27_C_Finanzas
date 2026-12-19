@@ -26,12 +26,12 @@ $this->params['breadcrumbs'][] = $this->title;
 $fmt = Yii::$app->formatter;
 $permisosGrupo = GrupoMiembro::getClasesPermiso();
 ?>
-<div class="cuenta-index">
+<div class="cuenta-index cf-cuentas-page">
 
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+    <div class="cf-form-page-header">
         <div>
-            <h1 class="h2 fw-bold mb-1"><?= Html::encode($this->title) ?></h1>
-            <p class="text-body-secondary mb-0">
+            <h1 class="cf-form-page-title"><?= Html::encode($this->title) ?></h1>
+            <p class="cf-form-page-description">
                 Gestiona tus cuentas personales y las carteras compartidas de tus grupos.
                 Los saldos se calculan en tiempo real a partir del saldo inicial y tus movimientos.
             </p>
@@ -42,10 +42,10 @@ $permisosGrupo = GrupoMiembro::getClasesPermiso();
     </div>
 
     <!-- Tarjetas de resumen calculadas con ResumenFinanciero -->
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-4 cf-cuentas-resumen">
         <?php if ($grupoFiltrado !== null && $saldoGrupoActivo !== null): ?>
-            <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm">
+            <div class="col-12 col-md-4">
+                <div class="card h-100 cf-cuenta-metrica cf-cuenta-saldo">
                     <div class="card-body">
                         <div class="small text-body-secondary mb-1">
                             Saldo activo en <?= Html::encode($grupoFiltrado->nombre) ?>
@@ -57,8 +57,8 @@ $permisosGrupo = GrupoMiembro::getClasesPermiso();
                 </div>
             </div>
         <?php else: ?>
-            <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm">
+            <div class="col-12 col-md-4">
+                <div class="card h-100 cf-cuenta-metrica cf-cuenta-saldo">
                     <div class="card-body">
                         <div class="small text-body-secondary mb-1">Saldo personal disponible (cuentas activas)</div>
                         <div class="fs-4 fw-bold <?= $saldoPersonalActivo < 0 ? 'importe-gasto' : 'importe-ingreso' ?>">
@@ -70,7 +70,7 @@ $permisosGrupo = GrupoMiembro::getClasesPermiso();
         <?php endif; ?>
 
         <div class="col-6 col-md-4">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Cuentas activas</div>
                     <div class="fs-4 fw-bold"><?= Html::encode((string) $totalActivas) ?></div>
@@ -79,7 +79,7 @@ $permisosGrupo = GrupoMiembro::getClasesPermiso();
         </div>
 
         <div class="col-6 col-md-4">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Cuentas inactivas</div>
                     <div class="fs-4 fw-bold text-body-secondary"><?= Html::encode((string) $totalInactivas) ?></div>
@@ -93,10 +93,15 @@ $permisosGrupo = GrupoMiembro::getClasesPermiso();
         'listaAmbitos' => $listaAmbitos,
     ]) ?>
 
-    <div class="table-responsive">
+    <section class="card cf-cuentas-listado">
+        <div class="cf-cuentas-listado-header">
+            <h2 class="h5 mb-1">Listado de cuentas</h2>
+            <p class="cf-form-page-description">Consulta y administra tus cuentas.</p>
+        </div>
+        <div class="table-responsive">
         <?= GridView::widget([
             'dataProvider' => $dataProvider,
-            'tableOptions' => ['class' => 'table table-hover align-middle'],
+            'tableOptions' => ['class' => 'table table-hover align-middle cf-cuentas-tabla'],
             'emptyText' => 'No se han encontrado cuentas con los criterios seleccionados.',
             'rowOptions' => function (Cuenta $model) {
                 return $model->esActiva() ? [] : ['class' => 'opacity-75'];
@@ -106,7 +111,7 @@ $permisosGrupo = GrupoMiembro::getClasesPermiso();
                     'attribute' => 'nombre',
                     'format' => 'raw',
                     'value' => function (Cuenta $model) {
-                        $html = Html::a(Html::encode($model->nombre), ['view', 'id' => $model->id], ['class' => 'fw-semibold text-decoration-none']);
+                        $html = Html::a(Html::encode($model->nombre), ['view', 'id' => $model->id], ['class' => 'fw-semibold text-decoration-none cf-cuenta-enlace']);
                         if (!empty($model->descripcion)) {
                             $html .= '<div class="small text-body-secondary">'
                                 . Html::encode(StringHelper::truncate(trim($model->descripcion), 75))
@@ -172,7 +177,7 @@ $permisosGrupo = GrupoMiembro::getClasesPermiso();
                 [
                     'class' => ActionColumn::class,
                     'template' => '{view} {update} {cambiar-estado}',
-                    'contentOptions' => ['class' => 'text-nowrap text-end'],
+                    'contentOptions' => ['class' => 'text-nowrap text-end cf-cuenta-acciones'],
                     'urlCreator' => function ($action, Cuenta $model) {
                         return Url::toRoute([$action, 'id' => $model->id]);
                     },
@@ -210,6 +215,7 @@ $permisosGrupo = GrupoMiembro::getClasesPermiso();
                 ],
             ],
         ]); ?>
-    </div>
+        </div>
+    </section>
 
 </div>
