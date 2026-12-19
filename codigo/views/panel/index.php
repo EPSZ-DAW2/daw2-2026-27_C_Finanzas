@@ -37,56 +37,6 @@ $fmt = Yii::$app->formatter;
 $clasesPeriodo = Presupuesto::getClasesPeriodo();
 $sinMovimientosHistorico = !$bloqueoTodoMonedas && ((int) $totalesHistorico['movimientos'] === 0);
 
-// Estilos mínimos acotados al panel (compatibles con modo claro y oscuro sin tocar site.css).
-$this->registerCss(<<<'CSS'
-.cf-panel-chart-box {
-    position: relative;
-    height: 290px;
-}
-.cf-panel-doughnut-box {
-    position: relative;
-    height: 220px;
-}
-.cf-budget-track {
-    position: relative;
-    height: 12px;
-    overflow: visible;
-}
-.cf-budget-track .progress-bar {
-    border-radius: var(--bs-progress-border-radius);
-}
-.cf-budget-marker {
-    position: absolute;
-    top: -3px;
-    bottom: -3px;
-    width: 2px;
-    background-color: var(--bs-body-color);
-    opacity: .55;
-    pointer-events: none;
-}
-.cf-cat-dot {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    display: inline-block;
-    flex-shrink: 0;
-}
-.cf-panel-empty-icon {
-    width: 60px;
-    height: 60px;
-    border-radius: 16px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background-color: rgba(31, 111, 92, .12);
-    color: var(--cf-primario);
-}
-[data-bs-theme="dark"] .cf-panel-empty-icon {
-    background-color: rgba(167, 228, 206, .14);
-    color: #A7E4CE;
-}
-CSS);
-
 // Cargar Chart.js vía CDN únicamente cuando hay gráficas que dibujar.
 $necesitaChartJs = !$bloqueoTodoMonedas && (!$sinMovimientosHistorico) && ($evolucionMensual !== [] || $gastosCategorias !== []);
 if ($necesitaChartJs) {
@@ -96,10 +46,10 @@ if ($necesitaChartJs) {
     );
 }
 ?>
-<div class="panel-index">
+<div class="panel-index cf-panel">
 
     <!-- Cabecera y selector de ámbito / periodo -->
-    <header class="mb-4">
+    <header class="cf-panel-header mb-4">
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
             <div>
                 <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
@@ -124,7 +74,7 @@ if ($necesitaChartJs) {
         </div>
 
         <!-- Barra de filtros: selector de ámbito + periodo -->
-        <div class="card border-0 bg-body-tertiary">
+        <div class="card cf-panel-filters">
             <div class="card-body py-3">
                 <div class="row g-3 align-items-center">
                     <div class="col-lg-8">
@@ -180,7 +130,7 @@ if ($necesitaChartJs) {
                     </div>
 
                     <div class="col-lg-4">
-                        <form method="get" action="<?= Html::encode(\yii\helpers\Url::to(['/panel/index'])) ?>" class="d-flex flex-column">
+                        <?= Html::beginForm(['/panel/index'], 'get', ['class' => 'd-flex flex-column']) ?>
                             <input type="hidden" name="ambito" value="<?= Html::encode($ambitoSeleccionado) ?>">
                             <label for="panel-periodo" class="small fw-semibold text-body-secondary mb-2">Periodo analizado</label>
                             <div class="input-group input-group-sm">
@@ -191,7 +141,7 @@ if ($necesitaChartJs) {
                                 ]) ?>
                                 <button type="submit" class="btn btn-outline-secondary">Aplicar</button>
                             </div>
-                        </form>
+                        <?= Html::endForm() ?>
                     </div>
                 </div>
             </div>
@@ -226,10 +176,11 @@ if ($necesitaChartJs) {
     <?php else: ?>
 
         <!-- 1. Tarjetas KPI con datos reales de ResumenFinanciero -->
-        <section class="row g-3 mb-4" aria-label="Indicadores principales">
+        <section class="row g-3 mb-4 cf-panel-kpis" aria-label="Indicadores principales">
             <div class="col-sm-6 col-xl-3">
-                <div class="card h-100 border-0 shadow-sm">
+                <div class="card h-100 cf-panel-kpi cf-panel-kpi-saldo">
                     <div class="card-body">
+                        <span class="cf-panel-kpi-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v14H3zM3 10h18M16 15h3"/></svg></span>
                         <div class="small text-body-secondary mb-1">Saldo total disponible</div>
                         <div class="fs-4 fw-bold <?= $saldoTotal < 0 ? 'importe-gasto' : 'importe-ingreso' ?>">
                             <?= Html::encode($fmt->asCurrency($saldoTotal, $divisaActual)) ?>
@@ -243,8 +194,9 @@ if ($necesitaChartJs) {
             </div>
 
             <div class="col-sm-6 col-xl-3">
-                <div class="card h-100 border-0 shadow-sm">
+                <div class="card h-100 cf-panel-kpi cf-panel-kpi-ingreso">
                     <div class="card-body">
+                        <span class="cf-panel-kpi-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
                         <div class="small text-body-secondary mb-1">Ingresos (<?= Html::encode($etiquetaPeriodo) ?>)</div>
                         <div class="fs-4 fw-bold importe-ingreso">
                             <?= Html::encode($fmt->asCurrency($totalesPeriodo['ingresos'], $divisaActual)) ?>
@@ -258,8 +210,9 @@ if ($necesitaChartJs) {
             </div>
 
             <div class="col-sm-6 col-xl-3">
-                <div class="card h-100 border-0 shadow-sm">
+                <div class="card h-100 cf-panel-kpi cf-panel-kpi-gasto">
                     <div class="card-body">
+                        <span class="cf-panel-kpi-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10M7 17h10V7"/></svg></span>
                         <div class="small text-body-secondary mb-1">Gastos (<?= Html::encode($etiquetaPeriodo) ?>)</div>
                         <div class="fs-4 fw-bold importe-gasto">
                             <?= Html::encode($fmt->asCurrency($totalesPeriodo['gastos'], $divisaActual)) ?>
@@ -273,8 +226,9 @@ if ($necesitaChartJs) {
             </div>
 
             <div class="col-sm-6 col-xl-3">
-                <div class="card h-100 border-0 shadow-sm">
+                <div class="card h-100 cf-panel-kpi cf-panel-kpi-balance">
                     <div class="card-body">
+                        <span class="cf-panel-kpi-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></span>
                         <div class="small text-body-secondary mb-1">Balance neto (<?= Html::encode($etiquetaPeriodo) ?>)</div>
                         <div class="fs-4 fw-bold <?= $totalesPeriodo['balance'] < 0 ? 'importe-gasto' : 'importe-ingreso' ?>">
                             <?= $totalesPeriodo['balance'] > 0 ? '+' : '' ?><?= Html::encode($fmt->asCurrency($totalesPeriodo['balance'], $divisaActual)) ?>
@@ -293,8 +247,8 @@ if ($necesitaChartJs) {
 
         <?php if ($sinMovimientosHistorico): ?>
             <!-- Estado vacío cuando todavía no existen movimientos en el ámbito -->
-            <section class="card border-0 shadow-sm rounded-4 mb-5" aria-labelledby="titulo-vacio">
-                <div class="card-body p-4 p-lg-5 text-center">
+            <section class="card border-0 shadow-sm rounded-4 mb-4 cf-panel-empty" aria-labelledby="titulo-vacio">
+                <div class="card-body p-4 text-center">
                     <div class="cf-panel-empty-icon mb-3">
                         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M3 3v18h18"/>
@@ -317,12 +271,12 @@ if ($necesitaChartJs) {
                         <?= Html::a(
                             $numCuentasActivas === 0 ? 'Crear primera cuenta' : 'Crear cuenta',
                             ['/cuenta/create'],
-                            ['class' => 'btn btn-lg px-4 ' . ($numCuentasActivas === 0 ? 'btn-finanzas' : 'btn-outline-secondary')]
+                            ['class' => 'btn px-4 ' . ($numCuentasActivas === 0 ? 'btn-finanzas' : 'btn-outline-secondary')]
                         ) ?>
                         <?= Html::a(
                             'Registrar movimiento',
                             ['/transaccion/create'],
-                            ['class' => 'btn btn-lg px-4 ' . ($numCuentasActivas > 0 ? 'btn-finanzas' : 'btn-outline-secondary')]
+                            ['class' => 'btn px-4 ' . ($numCuentasActivas > 0 ? 'btn-finanzas' : 'btn-outline-secondary')]
                         ) ?>
                     </div>
                 </div>
@@ -330,14 +284,14 @@ if ($necesitaChartJs) {
         <?php else: ?>
 
             <!-- 2. Gráficas dinámicas: evolución mensual y gastos por categoría -->
-            <section class="row g-4 mb-5" aria-label="Gráficas financieras">
+            <section class="row g-3 mb-4 cf-panel-charts" aria-label="Gráficas financieras">
                 <!-- Gráfica 1: Evolución mensual de ingresos frente a gastos -->
-                <div class="col-lg-7">
-                    <div class="card h-100 border-0 shadow-sm">
+                <div class="col-xl-7">
+                    <div class="card h-100 cf-panel-card">
                         <div class="card-body p-4 d-flex flex-column">
                             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
                                 <div>
-                                    <h2 class="h5 fw-bold mb-1">Evolución mensual: ingresos vs. gastos</h2>
+                                    <h2 class="h5 fw-bold mb-1">Evolución mensual</h2>
                                     <p class="small text-body-secondary mb-0">
                                         Comparativa por mes (<?= Html::encode($etiquetaEvolucion) ?>).
                                     </p>
@@ -346,7 +300,7 @@ if ($necesitaChartJs) {
                             </div>
 
                             <?php if ($evolucionMensual !== []): ?>
-                                <div class="cf-panel-chart-box flex-grow-1">
+                                <div class="cf-panel-chart-box">
                                     <canvas id="cf-chart-evolucion" aria-label="Gráfica de evolución mensual de ingresos y gastos" role="img"></canvas>
                                 </div>
 
@@ -398,8 +352,8 @@ if ($necesitaChartJs) {
                 </div>
 
                 <!-- Gráfica 2: Distribución de gastos por categoría -->
-                <div class="col-lg-5">
-                    <div class="card h-100 border-0 shadow-sm">
+                <div class="col-xl-5">
+                    <div class="card h-100 cf-panel-card">
                         <div class="card-body p-4 d-flex flex-column">
                             <div class="mb-3">
                                 <h2 class="h5 fw-bold mb-1">Gastos por categoría</h2>
@@ -411,6 +365,10 @@ if ($necesitaChartJs) {
                             <?php if ($gastosCategorias !== []): ?>
                                 <div class="cf-panel-doughnut-box mb-3">
                                     <canvas id="cf-chart-categorias" aria-label="Gráfica circular de distribución de gastos por categoría" role="img"></canvas>
+                                    <div class="cf-panel-doughnut-total" aria-hidden="true">
+                                        <span>Gasto total</span>
+                                        <strong><?= Html::encode($fmt->asCurrency($totalesPeriodo['gastos'], $divisaActual)) ?></strong>
+                                    </div>
                                 </div>
 
                                 <!-- Detalle accesible con barras proporcionales (sirve también como respaldo sin CDN) -->
@@ -463,12 +421,12 @@ if ($necesitaChartJs) {
         <?php endif; ?>
 
         <!-- 3. Seguimiento de presupuestos vigentes (umbrales 80 % y 100 %) -->
-        <section class="mb-4" aria-labelledby="titulo-presupuestos">
+        <section class="mb-4 cf-panel-budgets" aria-labelledby="titulo-presupuestos">
             <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
                 <div>
                     <h2 id="titulo-presupuestos" class="h4 fw-bold mb-1">Control de presupuestos vigentes</h2>
                     <p class="small text-body-secondary mb-0">
-                        Consumo del periodo actual frente al límite fijado, destacando los umbrales de aviso (80 % / configurado) y límite superado (100 %).
+                        Consulta el consumo de cada presupuesto y sus umbrales de aviso.
                     </p>
                 </div>
                 <div class="d-flex gap-2">
@@ -527,7 +485,7 @@ if ($necesitaChartJs) {
                         $etiquetaClasePeriodo = $clasesPeriodo[$presupuesto->clase_periodo_id] ?? $presupuesto->clase_periodo_id;
                         ?>
                         <div class="col-md-6">
-                            <div class="card h-100 border-0 shadow-sm">
+                            <div class="card h-100 cf-panel-card">
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                                         <div>
@@ -548,7 +506,7 @@ if ($necesitaChartJs) {
                                                 <?php endif; ?>
                                             </div>
                                         </div>
-                                        <span class="badge <?= $claseBadge ?> text-nowrap">
+                                        <span class="badge <?= $claseBadge ?> text-wrap">
                                             <?= Html::encode($textoBadge) ?>
                                         </span>
                                     </div>
@@ -655,7 +613,9 @@ if ($necesitaChartJs) {
         return {
             texto: oscuro ? '#dee2e6' : '#495057',
             rejilla: oscuro ? 'rgba(255, 255, 255, 0.10)' : 'rgba(0, 0, 0, 0.08)',
-            bordeDona: oscuro ? '#212529' : '#ffffff'
+            bordeDona: oscuro ? '#1c2925' : '#ffffff',
+            ingresos: oscuro ? '#75bda5' : '#1f6f5c',
+            gastos: oscuro ? '#df9b9b' : '#c98d8d'
         };
     };
 
@@ -677,14 +637,14 @@ if ($necesitaChartJs) {
                         {
                             label: 'Ingresos',
                             data: datos.evolucion.ingresos,
-                            backgroundColor: '#27AE60',
+                            backgroundColor: tema.ingresos,
                             borderRadius: 6,
                             maxBarThickness: 36
                         },
                         {
                             label: 'Gastos',
                             data: datos.evolucion.gastos,
-                            backgroundColor: '#C0392B',
+                            backgroundColor: tema.gastos,
                             borderRadius: 6,
                             maxBarThickness: 36
                         }
@@ -700,6 +660,11 @@ if ($necesitaChartJs) {
                             labels: { color: tema.texto, usePointStyle: true }
                         },
                         tooltip: {
+                            backgroundColor: '#172b25',
+                            titleColor: '#ffffff',
+                            bodyColor: '#ffffff',
+                            padding: 12,
+                            cornerRadius: 8,
                             callbacks: {
                                 label: (ctx) => ctx.dataset.label + ': ' + formatearImporte(ctx.parsed.y)
                             }
@@ -741,10 +706,15 @@ if ($necesitaChartJs) {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    cutout: '62%',
+                    cutout: '70%',
                     plugins: {
                         legend: { display: false },
                         tooltip: {
+                            backgroundColor: '#172b25',
+                            titleColor: '#ffffff',
+                            bodyColor: '#ffffff',
+                            padding: 12,
+                            cornerRadius: 8,
                             callbacks: {
                                 label: (ctx) => ctx.label + ': ' + formatearImporte(ctx.parsed)
                             }

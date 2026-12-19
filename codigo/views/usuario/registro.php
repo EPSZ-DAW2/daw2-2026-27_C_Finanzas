@@ -1,4 +1,3 @@
-
 <?php
 
 /** @var yii\web\View $this */
@@ -64,7 +63,7 @@ $labelOptions = [
 ?>
 
 <div class="site-login cf-login d-flex align-items-center
-            justify-content-center py-4 py-lg-5">
+            justify-content-center py-3 py-lg-3">
 
     <div class="card border-0 overflow-hidden
                 login-split-card cf-login-card">
@@ -79,7 +78,7 @@ $labelOptions = [
                         login-brand-panel cf-login-brand text-white">
 
                 <div class="d-flex flex-column
-                            justify-content-between p-4 p-xl-5 w-100">
+                            justify-content-between p-4 px-xl-5 py-xl-4 w-100">
 
                     <!-- Identidad del proyecto -->
 
@@ -115,7 +114,7 @@ $labelOptions = [
 
                     <!-- Mensaje principal -->
 
-                    <div class="my-4">
+                    <div class="my-3">
 
                         <h2 class="cf-brand-heading fw-bold mb-3">
                             Cada decisión cuenta.
@@ -242,7 +241,7 @@ $labelOptions = [
 
             <div class="col-lg-7 cf-login-form-panel">
 
-                <div class="p-4 p-md-5 cf-login-form-content">
+                <div class="p-4 px-md-5 py-md-4 cf-login-form-content">
 
                     <!-- Identidad visible en móvil -->
 
@@ -439,7 +438,7 @@ $labelOptions = [
 
                     <!-- Separador -->
 
-                    <div class="cf-login-divider my-4">
+                    <div class="cf-login-divider my-3">
 
                         <span>¿Ya tienes una cuenta?</span>
 
@@ -462,7 +461,7 @@ $labelOptions = [
 
                     <!-- Volver al inicio -->
 
-                    <div class="text-center mt-4">
+                    <div class="text-center mt-3">
 
                         <?= Html::a(
                             'Volver al inicio',

@@ -105,23 +105,30 @@ class UsuarioAvisoController extends Controller
         }
         return $aviso;
     }
-
-    /**
-     * Lista la bandeja de avisos del usuario conectado, el contador de no leídos
-     * y el historial de consultas/incidencias enviadas al equipo administrador.
-     *
-     * @return string
-     */
     public function actionIndex()
     {
         $uid = (int) Yii::$app->user->id;
         $searchModel = new UsuarioAvisoSearch();
 
+        $enviadasProvider = $searchModel->searchEnviadas($uid);
+
+        // Contar todas las consultas e incidencias pendientes
+        // sin modificar la consulta original del proveedor.
+        $pendientesQuery = clone $enviadasProvider->query;
+
+        $pendientesRevision = (int) $pendientesQuery
+            ->andWhere(['fecha_aceptado' => null])
+            ->count();
+
         return $this->render('index', [
             'searchModel' => $searchModel,
-            'dataProvider' => $searchModel->searchBandeja(Yii::$app->request->queryParams, $uid),
-            'enviadasProvider' => $searchModel->searchEnviadas($uid),
+            'dataProvider' => $searchModel->searchBandeja(
+                Yii::$app->request->queryParams,
+                $uid
+            ),
+            'enviadasProvider' => $enviadasProvider,
             'noLeidos' => UsuarioAviso::contarNoLeidos($uid),
+            'pendientesRevision' => $pendientesRevision,
         ]);
     }
 

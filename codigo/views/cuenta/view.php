@@ -27,7 +27,7 @@ $usuarioONada = static function ($usuario): string {
     return $usuario ? $usuario->nick : '—';
 };
 ?>
-<div class="cuenta-view">
+<div class="cuenta-view cf-cuenta-detalle">
 
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
         <div>
@@ -50,7 +50,7 @@ $usuarioONada = static function ($usuario): string {
 
         <div class="d-flex gap-2 flex-wrap">
             <?php if ($puedeGestionar): ?>
-                <?= Html::a('Editar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+                <?= Html::a('Editar', ['update', 'id' => $model->id], ['class' => 'btn btn-finanzas']) ?>
                 <?php if ($model->esActiva()): ?>
                     <?= Html::a('Desactivar', ['cambiar-estado', 'id' => $model->id], [
                         'class' => 'btn btn-outline-danger',
@@ -83,7 +83,7 @@ $usuarioONada = static function ($usuario): string {
     <!-- KPIs de la cuenta (saldo actual obtenido con ResumenFinanciero::saldoCuenta()) -->
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-kpi cf-cuenta-kpi-principal">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Saldo actual</div>
                     <div class="fs-4 fw-bold <?= $saldoActual < 0 ? 'importe-gasto' : 'importe-ingreso' ?>">
@@ -94,7 +94,7 @@ $usuarioONada = static function ($usuario): string {
         </div>
 
         <div class="col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-kpi">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Saldo inicial</div>
                     <div class="fs-4 fw-bold">
@@ -105,7 +105,7 @@ $usuarioONada = static function ($usuario): string {
         </div>
 
         <div class="col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-kpi">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Variación acumulada</div>
                     <div class="fs-4 fw-bold <?= $variacionNeta < 0 ? 'importe-gasto' : ($variacionNeta > 0 ? 'importe-ingreso' : '') ?>">
@@ -116,7 +116,7 @@ $usuarioONada = static function ($usuario): string {
         </div>
 
         <div class="col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-kpi">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Movimientos registrados</div>
                     <div class="fs-4 fw-bold"><?= Html::encode((string) $totalMovimientos) ?></div>
@@ -126,10 +126,16 @@ $usuarioONada = static function ($usuario): string {
     </div>
 
     <!-- Ficha de detalle y auditoría -->
-    <div class="row g-4 mb-5">
+    <div class="row g-3 mb-4">
         <div class="col-lg-8">
+            <div class="card h-100 cf-cuenta-bloque">
+                <div class="card-body">
+                    <h2 class="h5 fw-bold mb-1">Información de la cuenta</h2>
+                    <p class="small text-body-secondary mb-3">Datos generales y configuración financiera.</p>
+                    <div class="table-responsive">
             <?= DetailView::widget([
                 'model' => $model,
+                'options' => ['class' => 'table align-middle mb-0 cf-cuenta-ficha'],
                 'attributes' => [
                     'nombre',
                     [
@@ -167,15 +173,20 @@ $usuarioONada = static function ($usuario): string {
                     ],
                 ],
             ]) ?>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="col-lg-4">
-            <div class="card border-0 bg-body-tertiary">
+            <div class="card h-100 cf-cuenta-bloque">
                 <div class="card-body">
-                    <h2 class="h6 fw-bold mb-3">Auditoría</h2>
+                    <h2 class="h5 fw-bold mb-1">Auditoría</h2>
+                    <p class="small text-body-secondary mb-3">Información de trazabilidad.</p>
+                    <div class="table-responsive">
                     <?= DetailView::widget([
                         'model' => $model,
-                        'options' => ['class' => 'table table-sm table-borderless mb-0 small'],
+                        'options' => ['class' => 'table table-sm align-middle mb-0 small cf-cuenta-ficha'],
                         'attributes' => [
                             'id',
                             [
@@ -200,16 +211,18 @@ $usuarioONada = static function ($usuario): string {
                             ],
                         ],
                     ]) ?>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Historial de movimientos de esta cuenta -->
-    <section aria-labelledby="titulo-historial">
+    <section class="card cf-cuenta-bloque" aria-labelledby="titulo-historial">
+        <div class="card-body">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <div>
-                <h2 id="titulo-historial" class="h4 fw-bold mb-0">Historial de movimientos</h2>
+                <h2 id="titulo-historial" class="h5 fw-bold mb-1">Historial de movimientos</h2>
                 <p class="small text-body-secondary mb-0">
                     Movimientos de ingresos y gastos vinculados a esta cuenta.
                 </p>
@@ -219,7 +232,7 @@ $usuarioONada = static function ($usuario): string {
         <div class="table-responsive">
             <?= GridView::widget([
                 'dataProvider' => $movimientosProvider,
-                'tableOptions' => ['class' => 'table table-striped table-hover align-middle'],
+                'tableOptions' => ['class' => 'table table-hover align-middle mb-0 cf-cuenta-historial'],
                 'emptyText' => 'Esta cuenta todavía no tiene movimientos registrados.',
                 'columns' => [
                     [
@@ -291,6 +304,7 @@ $usuarioONada = static function ($usuario): string {
                     ],
                 ],
             ]); ?>
+        </div>
         </div>
     </section>
 

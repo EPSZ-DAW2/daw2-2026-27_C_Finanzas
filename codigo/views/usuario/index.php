@@ -1,4 +1,3 @@
-
 <?php
 
 /** @var yii\web\View $this */
@@ -69,32 +68,34 @@ $roles = [
 
 ?>
 
-<div class="usuario-index py-4">
+<div class="usuario-index cf-form-page cf-usuarios-page">
 
     <!-- CABECERA -->
 
-    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <header class="cf-form-page-header">
 
-        <div>
-
-            <p class="small fw-semibold text-body-secondary text-uppercase mb-2">
+        <div class="cf-form-page-heading">
+            <span class="cf-form-page-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9"/><circle cx="9" cy="7" r="4"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>
+            <div>
+            <p class="small fw-semibold text-body-secondary text-uppercase mb-1">
                 Administración
             </p>
 
-            <h1 class="h2 fw-bold mb-2">
+            <h1 class="cf-form-page-title">
                 <?= Html::encode($this->title) ?>
             </h1>
 
-            <p class="text-body-secondary mb-0">
+            <p class="cf-form-page-description">
                 Consulta y administra las cuentas, sus roles y su estado de acceso.
             </p>
 
+            </div>
         </div>
 
         <?php if (Yii::$app->user->can('admin')): ?>
 
             <?= Html::a('+ Nuevo usuario', ['create'], [
-                'class' => 'btn login-btn text-white fw-semibold px-4 py-2',
+                'class' => 'btn btn-finanzas',
             ]) ?>
 
         <?php endif; ?>
@@ -103,13 +104,13 @@ $roles = [
 
     <!-- INDICADORES GLOBALES -->
 
-    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3 mb-3">
 
         <?php foreach ($indicadores as [$etiqueta, $total, $color]): ?>
 
             <div class="col">
 
-                <div class="card h-100 rounded-3 shadow-sm">
+                <div class="card h-100 cf-usuario-metrica <?= $etiqueta === 'Usuarios registrados' ? 'cf-usuario-principal' : '' ?>">
 
                     <div class="card-body">
 
@@ -117,7 +118,7 @@ $roles = [
                             <?= Html::encode($etiqueta) ?>
                         </div>
 
-                        <div class="h2 fw-bold mb-0 <?= Html::encode($color) ?>">
+                        <div class="fs-4 fw-bold mb-0 <?= Html::encode($color) ?>">
                             <?= Html::encode((string) $total) ?>
                         </div>
 
@@ -176,52 +177,54 @@ $roles = [
 
     <!-- FILTROS DE BÚSQUEDA -->
 
-    <section class="card rounded-3 shadow-sm mb-4">
+    <section class="card cf-search-panel mb-3">
 
-        <div class="card-body p-3 p-lg-4">
-
-            <h2 class="h5 fw-semibold mb-3">
-                Filtros de búsqueda
-            </h2>
+        <div class="card-body">
+            <div class="cf-search-header">
+                <span class="cf-form-section-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></span>
+                <div><h2 class="cf-form-section-title">Filtros de búsqueda</h2>
+                <p class="cf-form-section-description">Localiza usuarios por sus datos y estado.</p></div>
+            </div>
 
             <?php $form = ActiveForm::begin([
                 'action' => ['index'],
                 'method' => 'get',
                 'id' => 'usuario-search-form',
+                'options' => ['class' => 'cf-search-form'],
                 'enableClientValidation' => false,
             ]); ?>
 
-            <div class="row g-3">
+            <div class="row g-2">
 
-                <div class="col-md-4">
+                <div class="col-sm-6 col-lg-4">
                     <?= $form->field($searchModel, 'email')
                         ->textInput([
                             'placeholder' => 'Buscar correo electrónico',
                         ]) ?>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-sm-6 col-lg-4">
                     <?= $form->field($searchModel, 'nick')
                         ->textInput([
                             'placeholder' => 'Buscar nick',
                         ]) ?>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-sm-6 col-lg-4">
                     <?= $form->field($searchModel, 'nombre')
                         ->textInput([
                             'placeholder' => 'Buscar nombre',
                         ]) ?>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-sm-6 col-lg-4">
                     <?= $form->field($searchModel, 'apellidos')
                         ->textInput([
                             'placeholder' => 'Buscar apellidos',
                         ]) ?>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-sm-6 col-lg-4">
                     <?= $form->field($searchModel, 'id')
                         ->input('number', [
                             'min' => 1,
@@ -229,14 +232,14 @@ $roles = [
                         ]) ?>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-sm-6 col-lg-4">
                     <?= $form->field($searchModel, 'rol')
                         ->dropDownList($roles, [
                             'prompt' => 'Todos los roles',
                         ]) ?>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-sm-6 col-lg-4">
                     <?= $form->field($searchModel, 'confirmado')
                         ->dropDownList([
                             0 => 'Pendiente',
@@ -246,7 +249,7 @@ $roles = [
                         ]) ?>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-sm-6 col-lg-4">
                     <?= $form->field($searchModel, 'bloqueado')
                         ->dropDownList(
                             Usuario::getEstadosBloqueo(),
@@ -256,7 +259,7 @@ $roles = [
 
                 <!-- NUEVO FILTRO DE BAJAS -->
 
-                <div class="col-md-4">
+                <div class="col-sm-6 col-lg-4">
                     <?= $form->field($searchModel, 'estadoBaja')
                         ->dropDownList(
                             UsuarioSearch::getEstadosBaja(),
@@ -268,10 +271,10 @@ $roles = [
 
             </div>
 
-            <div class="d-flex flex-wrap gap-2 mt-2">
+            <div class="cf-search-actions">
 
                 <?= Html::submitButton('Buscar usuarios', [
-                    'class' => 'btn login-btn text-white px-4',
+                    'class' => 'btn btn-finanzas',
                 ]) ?>
 
                 <?= Html::a('Limpiar filtros', ['index'], [
@@ -288,17 +291,15 @@ $roles = [
 
     <!-- DIRECTORIO DE USUARIOS -->
 
-    <section class="card rounded-3 shadow-sm">
+    <section class="card cf-form-page-card">
 
         <div class="card-body p-3 p-lg-4">
 
-            <h2 class="h5 fw-semibold mb-1">
-                Directorio de usuarios
-            </h2>
-
-            <p class="small text-body-secondary mb-3">
-                Selecciona una cuenta para consultar sus datos.
-            </p>
+            <div class="cf-search-header">
+                <span class="cf-form-section-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9"/><circle cx="9" cy="7" r="4"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>
+                <div><h2 class="cf-form-section-title">Directorio de usuarios</h2>
+                <p class="cf-form-section-description">Selecciona una cuenta para consultar sus datos.</p></div>
+            </div>
 
             <?= GridView::widget([
                 'dataProvider' => $dataProvider,
