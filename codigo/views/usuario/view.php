@@ -109,27 +109,33 @@ JS);
 
 ?>
 
-<div class="usuario-view py-4">
+<div class="usuario-view cf-form-page">
 
     <!-- CABECERA -->
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <header class="cf-form-page-header">
 
-        <div>
+        <div class="cf-form-page-heading">
+            <div class="cf-form-page-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
+            </div>
+            <div>
             <p class="text-body-secondary small fw-semibold mb-2">
                 ADMINISTRACIÓN
             </p>
 
-            <h1 class="h2 fw-bold mb-2">
+            <h1 class="cf-form-page-title">
                 <?= Html::encode($this->title) ?>
             </h1>
 
-            <p class="text-body-secondary mb-0">
+            <p class="cf-form-page-description">
                 Información y estado de la cuenta.
             </p>
         </div>
 
-        <div class="d-flex flex-wrap gap-2">
+        </div>
+
+        <div class="cf-form-page-actions">
 
             <?php if ($puedeGestionar && !$bajaAceptada): ?>
 
@@ -148,16 +154,16 @@ JS);
 
         </div>
 
-    </div>
+    </header>
 
     <!-- IDENTIFICACIÓN DEL USUARIO -->
 
-    <section class="card shadow-sm mb-4">
+    <section class="card cf-form-page-card mb-4">
 
         <div class="card-body p-4 d-flex flex-wrap align-items-center gap-3">
 
             <div class="rounded-circle text-white d-flex align-items-center justify-content-center fs-4 fw-bold flex-shrink-0"
-                 style="width:64px;height:64px;background-color:var(--cf-primario-oscuro,#17564A)"
+                 style="width:64px;height:64px;background-color:var(--cf-ui-sidebar,#064e3b)"
                  aria-hidden="true">
 
                 <?= Html::encode($iniciales) ?>
@@ -206,13 +212,16 @@ JS);
 
         <div class="col-lg-6">
 
-            <section class="card h-100 shadow-sm">
+            <section class="card cf-form-page-card h-100">
 
                 <div class="card-body p-4">
 
-                    <h2 class="h5 fw-bold mb-3">
-                        Datos personales
-                    </h2>
+                    <div class="cf-form-section-header mb-3">
+                        <div class="cf-form-section-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
+                        </div>
+                        <h2 class="cf-form-section-title mb-0">Datos personales</h2>
+                    </div>
 
                     <?= DetailView::widget([
                         'model' => $model,
@@ -234,13 +243,16 @@ JS);
 
         <div class="col-lg-6">
 
-            <section class="card h-100 shadow-sm">
+            <section class="card cf-form-page-card h-100">
 
                 <div class="card-body p-4">
 
-                    <h2 class="h5 fw-bold mb-3">
-                        Seguridad y acceso
-                    </h2>
+                    <div class="cf-form-section-header mb-3">
+                        <div class="cf-form-section-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>
+                        </div>
+                        <h2 class="cf-form-section-title mb-0">Seguridad y acceso</h2>
+                    </div>
 
                     <?= DetailView::widget([
                         'model' => $model,
@@ -290,13 +302,16 @@ JS);
 
     <!-- INFORMACIÓN DE REGISTRO Y ACTIVIDAD -->
 
-    <section class="card shadow-sm mb-4">
+    <section class="card cf-form-page-card mb-4">
 
         <div class="card-body p-4">
 
-            <h2 class="h5 fw-bold mb-3">
-                Información de registro y actividad
-            </h2>
+            <div class="cf-form-section-header mb-3">
+                <div class="cf-form-section-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </div>
+                <h2 class="cf-form-section-title mb-0">Información de registro y actividad</h2>
+            </div>
 
             <?= DetailView::widget([
                 'model' => $model,
@@ -330,15 +345,18 @@ JS);
 
     <?php if ($bajaPendiente || $bajaAceptada): ?>
 
-        <section class="card shadow-sm mb-4 <?= $bajaPendiente
+        <section class="card cf-form-page-card mb-4 <?= $bajaPendiente
             ? 'border-warning'
             : 'border-secondary' ?>">
 
             <div class="card-body p-4">
 
-                <h2 class="h5 fw-bold mb-3">
-                    Gestión de solicitud de baja
-                </h2>
+                <div class="cf-form-section-header mb-3">
+                    <div class="cf-form-section-icon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 9v4m0 3h.01"/></svg>
+                    </div>
+                    <h2 class="cf-form-section-title mb-0">Gestión de solicitud de baja</h2>
+                </div>
 
                 <?php if ($bajaAceptada): ?>
 
@@ -543,13 +561,16 @@ JS);
 
     <!-- ACCIONES ADMINISTRATIVAS -->
 
-    <section class="card shadow-sm mb-4">
+    <section class="card cf-form-page-card mb-4">
 
         <div class="card-body p-4">
 
-            <h2 class="h5 fw-bold mb-2">
-                Acciones administrativas
-            </h2>
+            <div class="cf-form-section-header mb-3">
+                <div class="cf-form-section-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <h2 class="cf-form-section-title mb-0">Acciones administrativas</h2>
+            </div>
 
             <?php if ($bajaAceptada): ?>
 
