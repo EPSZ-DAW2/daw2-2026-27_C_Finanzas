@@ -22,10 +22,10 @@ $f = Yii::$app->formatter;
 ?>
 <div class="presupuesto-index">
 
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+    <div class="cf-form-page-header">
         <div>
-            <h1 class="h2 fw-bold mb-1"><?= Html::encode($this->title) ?></h1>
-            <p class="text-body-secondary mb-0">
+            <h1 class="cf-form-page-title"><?= Html::encode($this->title) ?></h1>
+            <p class="cf-form-page-description">
                 Pon un límite de gasto por categoría y periodo. El consumo es el del periodo actual
                 (esta semana, este mes o este año) e incluye las subcategorías.
             </p>
@@ -38,7 +38,7 @@ $f = Yii::$app->formatter;
 
     <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Presupuestos vigentes</div>
                     <div class="fs-4 fw-bold"><?= (int)$resumen['activos'] ?></div>
@@ -46,7 +46,7 @@ $f = Yii::$app->formatter;
             </div>
         </div>
         <div class="col-6 col-md-4">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Cerca del límite</div>
                     <div class="fs-4 fw-bold <?= $resumen['aviso'] > 0 ? 'text-warning-emphasis' : 'text-body-secondary' ?>"><?= (int)$resumen['aviso'] ?></div>
@@ -54,7 +54,7 @@ $f = Yii::$app->formatter;
             </div>
         </div>
         <div class="col-6 col-md-4">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Límite superado</div>
                     <div class="fs-4 fw-bold <?= $resumen['superado'] > 0 ? 'importe-gasto' : 'text-body-secondary' ?>"><?= (int)$resumen['superado'] ?></div>
@@ -69,6 +69,11 @@ $f = Yii::$app->formatter;
         'listaGruposVisibles' => $listaGruposVisibles,
     ]) ?>
 
+    <section class="card cf-cuentas-listado">
+        <div class="cf-cuentas-listado-header">
+            <h2 class="h5 mb-1">Listado de presupuestos</h2>
+            <p class="cf-form-page-description">Barra verde: al día · naranja: cerca del límite · roja: superado · gris: no vigente.</p>
+        </div>
     <div class="table-responsive">
         <?= GridView::widget([
             'dataProvider' => $dataProvider,
@@ -157,5 +162,6 @@ $f = Yii::$app->formatter;
             ],
         ]); ?>
     </div>
+    </section>
 
 </div>

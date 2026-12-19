@@ -25,10 +25,10 @@ $tarjetas = [
 ?>
 <div class="categoria-index">
 
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+    <div class="cf-form-page-header">
         <div>
-            <h1 class="h2 fw-bold mb-1"><?= Html::encode($this->title) ?></h1>
-            <p class="text-body-secondary mb-0">
+            <h1 class="cf-form-page-title"><?= Html::encode($this->title) ?></h1>
+            <p class="cf-form-page-description">
                 Categorías comunes para clasificar ingresos y gastos. Una categoría principal puede tener
                 subcategorías (por ejemplo, Alimentación → Supermercado).
             </p>
@@ -42,7 +42,7 @@ $tarjetas = [
     <div class="row g-3 mb-4">
         <?php foreach ($tarjetas as [$texto, $numero, $clase]): ?>
             <div class="col-6 col-lg-3">
-                <div class="card h-100 border-0 shadow-sm">
+                <div class="card h-100 cf-cuenta-metrica">
                     <div class="card-body">
                         <div class="small text-body-secondary mb-1"><?= Html::encode($texto) ?></div>
                         <div class="fs-4 fw-bold <?= $clase ?>"><?= (int)$numero ?></div>
@@ -57,6 +57,11 @@ $tarjetas = [
         'listaPadres' => $listaPadres,
     ]) ?>
 
+    <section class="card cf-cuentas-listado">
+        <div class="cf-cuentas-listado-header">
+            <h2 class="h5 mb-1">Listado de categorías</h2>
+            <p class="cf-form-page-description">Las subcategorías aparecen debajo de su categoría principal.</p>
+        </div>
     <div class="table-responsive">
         <?= GridView::widget([
             'dataProvider' => $dataProvider,
@@ -143,5 +148,6 @@ $tarjetas = [
             ],
         ]); ?>
     </div>
+    </section>
 
 </div>
