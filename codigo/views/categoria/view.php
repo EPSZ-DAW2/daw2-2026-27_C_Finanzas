@@ -62,7 +62,7 @@ $tarjetas = [
     <div class="row g-3 mb-4">
         <?php foreach ($tarjetas as $texto => $numero): ?>
             <div class="col-6 col-lg-3">
-                <div class="card h-100 border-0 shadow-sm">
+                <div class="card h-100 cf-cuenta-metrica">
                     <div class="card-body">
                         <div class="small text-body-secondary mb-1"><?= $texto ?></div>
                         <div class="fs-4 fw-bold"><?= (int)$numero ?></div>
@@ -81,7 +81,7 @@ $tarjetas = [
 
     <div class="row g-3">
         <div class="col-lg-7">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-3">Detalles</h2>
                     <dl class="row mb-0">
@@ -99,7 +99,7 @@ $tarjetas = [
         </div>
 
         <div class="col-lg-5">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-3">Subcategorías</h2>
                     <?php if ($model->hijas): ?>

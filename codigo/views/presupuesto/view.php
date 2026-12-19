@@ -71,7 +71,7 @@ $usuario = function ($u) {
 
     <div class="row g-3 mb-4">
         <div class="col-sm-4">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Gastado</div>
                     <div class="fs-4 fw-bold"><?= Html::encode($f->asCurrency($gastado, 'EUR')) ?></div>
@@ -79,7 +79,7 @@ $usuario = function ($u) {
             </div>
         </div>
         <div class="col-sm-4">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Límite</div>
                     <div class="fs-4 fw-bold"><?= Html::encode($f->asCurrency($model->importe_limite, 'EUR')) ?></div>
@@ -87,7 +87,7 @@ $usuario = function ($u) {
             </div>
         </div>
         <div class="col-sm-4">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1"><?= $disponible >= 0 ? 'Disponible' : 'Te has pasado' ?></div>
                     <div class="fs-4 fw-bold <?= $disponible >= 0 ? 'importe-ingreso' : 'importe-gasto' ?>">
@@ -98,7 +98,7 @@ $usuario = function ($u) {
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card cf-cuentas-listado mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
                 <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-0">Consumo del periodo</h2>
@@ -117,7 +117,7 @@ $usuario = function ($u) {
 
     <div class="row g-3">
         <div class="col-lg-7">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-3">Datos del presupuesto</h2>
                     <dl class="row mb-0">
