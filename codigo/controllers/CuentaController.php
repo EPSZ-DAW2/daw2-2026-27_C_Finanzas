@@ -164,7 +164,7 @@ class CuentaController extends Controller
             ],
             'sort' => [
                 'defaultOrder' => ['fecha' => SORT_DESC, 'id' => SORT_DESC],
-                'attributes' => ['fecha', 'descripcion', 'clase_movimiento_id', 'importe'],
+                'attributes' => ['id', 'fecha', 'descripcion', 'clase_movimiento_id', 'importe'],
             ],
         ]);
 
