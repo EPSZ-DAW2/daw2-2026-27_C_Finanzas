@@ -74,113 +74,61 @@ $accesosRapidos = [
     ['titulo' => 'Mis grupos', 'descripcion' => 'Espacios compartidos', 'url' => ['/grupo/index']],
 ];
 ?>
-<div class="site-index">
+<div class="site-index cf-home">
 
-    <!-- Banner principal -->
-    <section class="hero-banner text-white rounded-4 p-4 p-lg-5 mb-5 position-relative overflow-hidden shadow-sm">
-        <div class="row align-items-center g-4 position-relative">
-            <div class="col-lg-7">
+    <section class="cf-home-hero mb-5">
+        <div class="row align-items-center g-4 g-xl-5">
+            <div class="col-lg-6">
                 <?php if ($esInvitado): ?>
-                    <span class="cf-hero-eyebrow mb-3">Finanzas personales y compartidas</span>
-                    <h1 class="display-5 fw-bold mb-3">
-                        Controla tu economía diaria con claridad
-                    </h1>
-                    <p class="lead opacity-75 mb-4 hero-lead">
-                        Planifica presupuestos por categoría, registra ingresos y gastos,
-                        comparte cuentas en grupo y alcanza tus metas de ahorro desde un único portal.
-                    </p>
-                    <div class="d-flex gap-2 flex-wrap align-items-center">
-                        <?= Html::a(
-                            'Probar el simulador',
-                            ['/presupuesto/simulador'],
-                            ['class' => 'btn btn-light btn-lg fw-semibold px-4'],
-                        ) ?>
-                        <?= Html::a(
-                            'Crear cuenta',
-                            ['/usuario/registro'],
-                            ['class' => 'btn btn-outline-light btn-lg px-4'],
-                        ) ?>
-                        <?= Html::a(
-                            'Iniciar sesión',
-                            ['/site/login'],
-                            ['class' => 'btn btn-link text-white text-decoration-none fw-semibold px-2'],
-                        ) ?>
+                    <p class="cf-home-kicker">Finanzas personales y compartidas</p>
+                    <h1 class="cf-home-title">Tus finanzas.<br><span>Tus decisiones.</span></h1>
+                    <p class="cf-home-lead">Gestiona tus ingresos, controla tus gastos y alcanza tus objetivos de ahorro desde un único espacio.</p>
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <?= Html::a('Crear cuenta gratuita', ['/usuario/registro'], ['class' => 'btn btn-finanzas btn-lg']) ?>
+                        <?= Html::a('Probar simulador', ['/presupuesto/simulador'], ['class' => 'btn btn-outline-primary btn-lg']) ?>
+                        <?= Html::a('Iniciar sesión', ['/site/login'], ['class' => 'btn btn-link']) ?>
                     </div>
                 <?php else: ?>
-                    <span class="cf-hero-eyebrow mb-3">Tu espacio financiero</span>
-                    <h1 class="display-6 fw-bold mb-3">
-                        Hola, <?= Html::encode($nombreUsuario) ?>
-                    </h1>
-                    <p class="lead opacity-75 mb-4 hero-lead">
-                        Accede a tu panel de flujo de caja o entra directamente en tus presupuestos,
-                        grupos compartidos, vencimientos e informes.
-                    </p>
-                    <div class="d-flex gap-2 flex-wrap">
-                        <?= Html::a(
-                            'Ir al panel de flujo de caja',
-                            ['/panel/index'],
-                            ['class' => 'btn btn-light btn-lg fw-semibold px-4'],
-                        ) ?>
-                        <?= Html::a(
-                            'Mis presupuestos',
-                            ['/presupuesto/index'],
-                            ['class' => 'btn btn-outline-light btn-lg px-4'],
-                        ) ?>
-                        <?= Html::a(
-                            'Mis grupos',
-                            ['/grupo/index'],
-                            ['class' => 'btn btn-outline-light btn-lg px-4'],
-                        ) ?>
+                    <p class="cf-home-kicker">Tu espacio financiero</p>
+                    <h1 class="cf-home-title">Hola, <?= Html::encode($nombreUsuario) ?></h1>
+                    <p class="cf-home-lead">Accede a tu panel de flujo de caja, presupuestos y espacios compartidos.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <?= Html::a('Ir al panel de flujo de caja', ['/panel/index'], ['class' => 'btn btn-finanzas btn-lg']) ?>
+                        <?= Html::a('Mis presupuestos', ['/presupuesto/index'], ['class' => 'btn btn-outline-primary']) ?>
+                        <?= Html::a('Mis grupos', ['/grupo/index'], ['class' => 'btn btn-outline-primary']) ?>
                     </div>
                 <?php endif; ?>
             </div>
-
-            <div class="col-lg-5 d-none d-lg-block">
-                <div class="cf-hero-preview rounded-4 p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="small text-uppercase fw-semibold opacity-75">Resumen orientativo</span>
-                        <span class="badge text-bg-light text-dark">Regla 50 / 30 / 20</span>
+            <div class="col-lg-6">
+                <div class="cf-home-preview">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <strong><?= $iconoPanel ?> Resumen financiero</strong><small class="text-body-secondary">Datos de ejemplo</small>
                     </div>
-                    <svg viewBox="0 0 320 120" width="100%" aria-hidden="true" class="mb-3">
-                        <g stroke="#FFFFFF" opacity=".16">
-                            <path d="M0 24H320"/>
-                            <path d="M0 56H320"/>
-                            <path d="M0 88H320"/>
-                        </g>
-                        <path d="M0 98 L50 82 L100 88 L155 56 L210 64 L265 32 L320 18 V120 H0 Z" fill="#FFFFFF" opacity=".10"/>
-                        <path d="M0 98 L50 82 L100 88 L155 56 L210 64 L265 32 L320 18" fill="none" stroke="#A7E4CE" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                        <g fill="#E5F5EF">
-                            <circle cx="50" cy="82" r="4"/>
-                            <circle cx="100" cy="88" r="4"/>
-                            <circle cx="155" cy="56" r="4"/>
-                            <circle cx="210" cy="64" r="4"/>
-                            <circle cx="265" cy="32" r="4"/>
-                        </g>
-                    </svg>
-                    <div class="row g-2 text-center small">
-                        <div class="col-4">
-                            <div class="rounded-3 p-2 bg-white bg-opacity-10">
-                                <div class="fw-bold">50 %</div>
-                                <div class="opacity-75">Necesidades</div>
-                            </div>
-                        </div>
-                        <div class="col-4">
-                            <div class="rounded-3 p-2 bg-white bg-opacity-10">
-                                <div class="fw-bold">30 %</div>
-                                <div class="opacity-75">Personal</div>
-                            </div>
-                        </div>
-                        <div class="col-4">
-                            <div class="rounded-3 p-2 bg-white bg-opacity-10">
-                                <div class="fw-bold">20 %</div>
-                                <div class="opacity-75">Ahorro</div>
-                            </div>
-                        </div>
+                    <div class="cf-home-balance"><small>Saldo disponible</small><strong>4.850,00 €</strong></div>
+                    <div class="row g-2 my-2">
+                        <div class="col-6"><div class="cf-home-stat"><small>Ingresos</small><strong class="importe-ingreso">2.100,00 €</strong></div></div>
+                        <div class="col-6"><div class="cf-home-stat"><small>Gastos</small><strong class="importe-gasto">1.350,00 €</strong></div></div>
+                    </div>
+                    <div class="cf-home-stat"><strong class="small">Evolución mensual</strong>
+                        <svg viewBox="0 0 300 110" width="100%" aria-hidden="true">
+                            <g stroke="currentColor" opacity=".12"><path d="M0 25H300 M0 50H300 M0 75H300 M0 90H300"/></g>
+                            <?php foreach ([45, 58, 50, 70, 63, 80] as $i => $altura): ?>
+                                <rect x="<?= 12 + $i * 49 ?>" y="<?= 90 - $altura ?>" width="15" height="<?= $altura ?>" rx="2" fill="#1f6f5c"/>
+                                <rect x="<?= 29 + $i * 49 ?>" y="<?= 90 - (int) ($altura * .64) ?>" width="15" height="<?= (int) ($altura * .64) ?>" rx="2" fill="#c98d8d"/>
+                                <text x="<?= 28 + $i * 49 ?>" y="105" font-size="9" text-anchor="middle" fill="currentColor"><?= ['Jul','Ago','Sep','Oct','Nov','Dic'][$i] ?></text>
+                            <?php endforeach; ?>
+                        </svg>
+                        <small class="text-body-secondary">Ingresos y gastos · Vista ilustrativa</small>
                     </div>
                 </div>
             </div>
         </div>
     </section>
+    <?php if ($esInvitado): ?>
+        <div class="cf-home-strip mb-5">
+            <span><?= $iconoPanel ?> Gestión personal</span><span><?= $iconoGrupos ?> Espacios compartidos</span><span><?= $iconoMetas ?> Objetivos de ahorro</span>
+        </div>
+    <?php endif; ?>
 
     <?php if (!$esInvitado): ?>
         <!-- Accesos rápidos para usuarios con sesión iniciada -->
@@ -215,7 +163,7 @@ $accesosRapidos = [
         <section class="mb-5" aria-labelledby="titulo-funcionalidades">
             <div class="mb-4">
                 <h2 id="titulo-funcionalidades" class="h3 fw-bold mb-2">
-                    Todo lo que necesitas para organizar tus finanzas
+                    Herramientas para cada decisión financiera
                 </h2>
                 <p class="text-body-secondary mb-0">
                     Herramientas claras pensadas tanto para tu economía personal como para gastos compartidos.
@@ -225,7 +173,7 @@ $accesosRapidos = [
             <div class="row g-3">
                 <?php foreach ($funcionalidades as $funcionalidad): ?>
                     <div class="col-md-6 col-lg-4">
-                        <div class="card h-100 border-0 shadow-sm rounded-3 extension-card">
+                        <div class="card h-100 cf-home-card">
                             <div class="card-body p-4">
                                 <div class="d-flex align-items-center gap-3 mb-3">
                                     <span class="cf-feature-icon"><?= $funcionalidad['icono'] ?></span>
@@ -243,7 +191,7 @@ $accesosRapidos = [
     <?php endif; ?>
 
     <!-- Acceso destacado al Simulador Público de Presupuestos -->
-    <section class="cf-simulator-banner rounded-4 p-4 p-lg-5 mb-5" aria-labelledby="titulo-simulador">
+    <section class="cf-home-simulator rounded-4 p-4 p-lg-5 mb-5" aria-labelledby="titulo-simulador">
         <div class="row align-items-center g-4">
             <div class="col-lg-8">
                 <div class="d-inline-flex align-items-center gap-2 mb-2">
@@ -259,6 +207,8 @@ $accesosRapidos = [
                 </p>
             </div>
             <div class="col-lg-4 text-lg-end">
+                <div class="cf-home-rule mb-3" aria-label="50% necesidades, 30% ocio, 20% ahorro"><span>50%</span><span>30%</span><span>20%</span></div>
+                <p class="small text-body-secondary">Necesidades · Ocio · Ahorro</p>
                 <?= Html::a(
                     'Abrir simulador',
                     ['/presupuesto/simulador'],
@@ -293,8 +243,8 @@ $accesosRapidos = [
                     $extracto = trim((string) ($consejo->resumen ?: $consejo->contenido));
                     $extracto = StringHelper::truncate($extracto, 150);
                     ?>
-                    <div class="col-md-6 col-lg-4">
-                        <article class="card h-100 border-0 shadow-sm rounded-3 extension-card">
+                    <div class="<?= count($consejosDestacados) === 1 ? 'col-md-12' : (count($consejosDestacados) === 2 ? 'col-lg-6' : 'col-lg-4') ?>">
+                        <article class="card h-100 cf-home-card">
                             <div class="card-body p-4 d-flex flex-column">
                                 <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
                                     <span class="badge cf-badge-primario">
@@ -338,10 +288,10 @@ $accesosRapidos = [
 
     <?php if ($esInvitado): ?>
         <!-- Llamada final a la acción para visitantes -->
-        <section class="card border-0 shadow-sm rounded-4 bg-body-tertiary">
+        <section class="cf-home-cta rounded-4">
             <div class="card-body p-4 p-lg-5 text-center">
                 <h2 class="h4 fw-bold mb-2">Empieza hoy a organizar tu economía</h2>
-                <p class="text-body-secondary mb-4 mx-auto" style="max-width: 540px;">
+                <p class="mb-4 mx-auto" style="max-width: 540px;">
                     Crea tu cuenta gratuita para registrar movimientos, configurar presupuestos con alertas
                     y gestionar finanzas compartidas.
                 </p>
@@ -349,12 +299,12 @@ $accesosRapidos = [
                     <?= Html::a(
                         'Registrarse ahora',
                         ['/usuario/registro'],
-                        ['class' => 'btn btn-finanzas btn-lg px-4'],
+                        ['class' => 'btn btn-light btn-lg px-4'],
                     ) ?>
                     <?= Html::a(
                         'Ya tengo cuenta',
                         ['/site/login'],
-                        ['class' => 'btn btn-outline-secondary btn-lg px-4'],
+                        ['class' => 'btn btn-outline-light btn-lg px-4'],
                     ) ?>
                 </div>
             </div>
