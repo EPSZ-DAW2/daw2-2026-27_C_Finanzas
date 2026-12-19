@@ -346,4 +346,39 @@ class Meta extends \yii\db\ActiveRecord
         }
         return C4Acceso::permite($this, $uid, [GrupoMiembro::PERMISO_GESTOR]);
     }
+
+    /**
+     * Revisa las metas en progreso del ámbito del usuario cuya fecha límite ya ha pasado
+     * y las actualiza a Vencida (V), o a Completada (C) si ya alcanzaron su objetivo.
+     *
+     * @param int $usuarioId Identificador del usuario conectado.
+     * @return int Número de metas actualizadas.
+     */
+    public static function sincronizarVencidas($usuarioId)
+    {
+        $uid = (int) $usuarioId;
+        $hoy = date('Y-m-d');
+        $metas = static::find()
+            ->where(C4Acceso::ambito($uid))
+            ->andWhere(['clase_estado_id' => self::ESTADO_EN_PROGRESO])
+            ->andWhere(['not', ['fecha_limite' => null]])
+            ->andWhere(['<', 'fecha_limite', $hoy])
+            ->all();
+
+        $actualizadas = 0;
+        foreach ($metas as $meta) {
+            $saldo = $meta->getImporteAhorrado();
+            $nuevoEstado = ((float) $meta->importe_objetivo > 0 && $saldo >= (float) $meta->importe_objetivo)
+                ? self::ESTADO_COMPLETADA
+                : self::ESTADO_VENCIDA;
+
+            $filas = static::updateAll(
+                ['clase_estado_id' => $nuevoEstado],
+                ['id' => (int) $meta->id, 'clase_estado_id' => self::ESTADO_EN_PROGRESO]
+            );
+            $actualizadas += (int) $filas;
+        }
+
+        return $actualizadas;
+    }
 }

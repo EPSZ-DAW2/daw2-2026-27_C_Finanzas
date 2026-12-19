@@ -171,6 +171,11 @@ $totalEnviadas = $enviadasProvider->getTotalCount();
                             'class' => 'btn btn-sm btn-success',
                             'data' => ['method' => 'post'],
                         ]);
+                    } else {
+                        $botones .= Html::a('Marcar no leído', ['marcar-no-leido', 'id' => $model->id], [
+                            'class' => 'btn btn-sm btn-outline-secondary',
+                            'data' => ['method' => 'post'],
+                        ]);
                     }
                     return $botones;
                 },
