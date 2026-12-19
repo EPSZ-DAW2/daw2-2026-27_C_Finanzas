@@ -304,20 +304,21 @@ class MetaController extends Controller
 
             if ($importe < 0 && $nuevoSaldo < 0) {
                 $tx->rollBack();
+                // C1 - T04: Formato monetario regional con la divisa real de la meta.
                 $divisa = $meta->getDivisa();
+                $fmt = Yii::$app->formatter;
+
                 Yii::$app->session->setFlash(
                     'error',
                     sprintf(
-                        'No puedes retirar %s %s porque el saldo acumulado actual es de %s %s y no puede quedar negativo.',
-                        number_format($cantidad, 2, ',', '.'),
-                        $divisa,
-                        number_format($saldoActual, 2, ',', '.'),
-                        $divisa
+                        'No puedes retirar %s porque el saldo acumulado actual es de %s y no puede quedar negativo.',
+                        $fmt->asCurrency($cantidad, $divisa),
+                        $fmt->asCurrency($saldoActual, $divisa)
                     )
                 );
+
                 return $this->redirect(['view', 'id' => $meta->id]);
             }
-
             $aportacion = new MetaAportacion([
                 'meta_id' => (int) $meta->id,
                 'usuario_id' => $uid,
@@ -497,7 +498,7 @@ class MetaController extends Controller
         }
 
         if ($meta->grupo_id !== null && !GrupoMiembro::puedeGestionar((int) $meta->grupo_id, $uid)) {
-         throw new ForbiddenHttpException('Solo un gestor activo del grupo puede asociar metas a ese grupo.');
+            throw new ForbiddenHttpException('Solo un gestor activo del grupo puede asociar metas a ese grupo.');
         }
 
         $meta->validate();
@@ -562,16 +563,26 @@ class MetaController extends Controller
                 : GrupoMiembro::idsUsuariosActivosDelGrupo((int) $meta->grupo_id);
 
             $titulo = 'Meta completada: ' . mb_substr((string) $meta->nombre, 0, 80);
-            $ahorrado = number_format($meta->getImporteAhorrado(), 2, ',', '.');
-            $objetivo = number_format((float) $meta->importe_objetivo, 2, ',', '.');
+
+            // C1 - T04: Unifica los importes del aviso sin convertir la divisa.
             $divisa = $meta->getDivisa();
+            $fmt = Yii::$app->formatter;
+
+            $ahorrado = $fmt->asCurrency(
+                $meta->getImporteAhorrado(),
+                $divisa
+            );
+
+            $objetivo = $fmt->asCurrency(
+                (float) $meta->importe_objetivo,
+                $divisa
+            );
+
             $texto = sprintf(
-                'Se ha alcanzado el objetivo de la meta "%s" (%s %s de %s %s).',
+                'Se ha alcanzado el objetivo de la meta "%s" (%s de %s).',
                 $meta->nombre,
                 $ahorrado,
-                $divisa,
-                $objetivo,
-                $divisa
+                $objetivo
             );
 
             foreach ($destinatarios as $destinoId) {
