@@ -31,7 +31,7 @@ Abrir CMD y ejecutar, adaptando las rutas a la instalación:
 
 ```cmd
 cd /d C:\xampp\htdocs\daw2-2026-27_C_Finanzas\codigo
-C:\php84\php.exe yii vencimiento/avisos
+C:\xampp\php\php.exe yii vencimiento/avisos
 ```
 
 La consola muestra `Avisos creados: N`. Si vuelve a ejecutarse sin cambios en
@@ -48,7 +48,7 @@ los vencimientos, destinatarios o avisos, no debe crear los mismos avisos de nue
 
    | Campo | Valor de ejemplo |
    | --- | --- |
-   | Programa o script | `C:\php84\php.exe` |
+   | Programa o script | `C:\xampp\php\php.exe` |
    | Agregar argumentos | `yii vencimiento/avisos` |
    | Iniciar en | `C:\xampp\htdocs\daw2-2026-27_C_Finanzas\codigo` |
 
@@ -103,3 +103,22 @@ fuera del directorio público web y con permisos de escritura apropiados.
 
 Esta guía documenta la configuración; no instala ni activa una tarea programada
 en los equipos de los usuarios ni en el servidor.
+
+## Limpieza automática de avisos leídos
+
+El comando `yii aviso/purgar [dias]` borra los avisos leídos más antiguos que los días de retención (parámetro `dias_retencion_avisos`, 30 por defecto). Conserva las consultas sin aceptar, los avisos de vencimientos pendientes y las alertas de presupuestos del periodo actual.
+
+### Windows (XAMPP)
+
+```
+cd C:\xampp\htdocs\daw2-2026-27_C_Finanzas\codigo
+C:\xampp\php\php.exe yii aviso/purgar
+```
+
+En el Programador de tareas se crea una tarea semanal con el programa `C:\xampp\php\php.exe`, los argumentos `yii aviso/purgar` y la carpeta `codigo` del proyecto.
+
+### Linux (cron)
+
+```
+0 3 * * 1 cd /ruta/al/proyecto/codigo && /usr/bin/php yii aviso/purgar
+```
