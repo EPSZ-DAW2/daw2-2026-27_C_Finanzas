@@ -1,0 +1,5 @@
+# No listar el contenido de las carpetas
+Options -Indexes
+
+# No servir nunca el repositorio git
+RedirectMatch 404 /\.git
