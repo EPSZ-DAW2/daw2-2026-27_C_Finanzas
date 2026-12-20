@@ -137,6 +137,23 @@ JS);
 
         <div class="cf-form-page-actions">
 
+            <?php
+            // C1: "actuar como" (solo sysadmin, cuentas activas y nunca otro sysadmin).
+            $puedeActuarComo = Yii::$app->user->can('sysadmin')
+                && !\app\widgets\ActuarComoAviso::activo()
+                && (int) $model->id !== (int) Yii::$app->user->id
+                && $confirmado && !$bloqueado && !$bajaAceptada
+                && !Yii::$app->authManager->checkAccess((string) $model->id, 'sysadmin');
+            ?>
+            <?php if ($puedeActuarComo): ?>
+                <?= Html::beginForm(['/actuar-como/iniciar', 'id' => $model->id], 'post', ['class' => 'd-inline']) ?>
+                <?= Html::submitButton('Actuar como este usuario', [
+                    'class' => 'btn btn-outline-primary',
+                    'data-confirm' => '¿Usar la aplicación como ' . $model->nick . '? Podrás volver a tu cuenta en cualquier momento.',
+                ]) ?>
+                <?= Html::endForm() ?>
+            <?php endif; ?>
+
             <?php if ($puedeGestionar && !$bajaAceptada): ?>
 
                 <?= Html::a('Editar usuario', [

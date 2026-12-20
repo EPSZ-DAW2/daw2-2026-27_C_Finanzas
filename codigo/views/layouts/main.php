@@ -44,6 +44,9 @@ $this->render('_head');
                     ]) ?>
                 <?php endif ?>
 
+                <?php // C1: aviso cuando el sysadmin actúa como otro usuario ?>
+                <?= \app\widgets\ActuarComoAviso::widget() ?>
+
                 <?= Alert::widget() ?>
 
                 <?= $content ?>
