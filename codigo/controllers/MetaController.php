@@ -108,6 +108,7 @@ class MetaController extends Controller
     public function actionIndex()
     {
         $uid = (int) Yii::$app->user->id;
+        Meta::sincronizarVencidas($uid);
         $searchModel = new MetaSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $uid);
 
@@ -130,6 +131,12 @@ class MetaController extends Controller
     {
         $meta = $this->buscarMeta($id, 'ver');
         $uid = (int) Yii::$app->user->id;
+        if ($meta->clase_estado_id === Meta::ESTADO_EN_PROGRESO
+            && $meta->fecha_limite !== null
+            && $meta->fecha_limite < date('Y-m-d')) {
+            Meta::sincronizarVencidas($uid);
+            $meta->refresh();
+        }
 
         $aportacionesProvider = new ActiveDataProvider([
             'query' => MetaAportacion::find()
@@ -164,10 +171,18 @@ class MetaController extends Controller
 
         if (Yii::$app->request->isPost) {
             $this->cargarYValidarMeta($meta, $uid, true);
-            if (!$meta->hasErrors() && $meta->save(false)) {
-                $this->registrar('Meta creada: ' . $meta->id);
-                Yii::$app->session->setFlash('success', 'Meta de ahorro creada correctamente.');
-                return $this->redirect(['view', 'id' => $meta->id]);
+            if (!$meta->hasErrors()) {
+                $meta->clase_estado_id = $this->calcularEstadoCoherente(
+                    $meta->clase_estado_id,
+                    0.0,
+                    (float) $meta->importe_objetivo,
+                    $meta->fecha_limite
+                );
+                if ($meta->save(false)) {
+                    $this->registrar('Meta creada: ' . $meta->id);
+                    Yii::$app->session->setFlash('success', 'Meta de ahorro creada correctamente.');
+                    return $this->redirect(['view', 'id' => $meta->id]);
+                }
             }
         }
 

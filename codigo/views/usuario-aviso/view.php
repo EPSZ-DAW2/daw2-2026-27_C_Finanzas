@@ -102,6 +102,20 @@ $this->params['breadcrumbs'][] = $this->title;
                     ]
                 ) ?>
 
+            <?php elseif ($esDestinatario && $model->esLeido()): ?>
+
+                <?= Html::a(
+                    'Marcar como no leído',
+                    ['marcar-no-leido', 'id' => $model->id],
+                    [
+                        'class' => 'btn btn-outline-secondary',
+                        'data' => [
+                            'method' => 'post',
+                            'params' => ['volver' => 'view'],
+                        ],
+                    ]
+                ) ?>
+
             <?php endif; ?>
 
         </div>

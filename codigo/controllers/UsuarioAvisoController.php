@@ -29,7 +29,7 @@ class UsuarioAvisoController extends Controller
                 'class' => AccessControl::class,
                 'rules' => [
                     [
-                        'actions' => ['index', 'view', 'marcar-leido', 'marcar-todos-leidos', 'crear-consulta'],
+                        'actions' => ['index', 'view', 'marcar-leido', 'marcar-no-leido', 'marcar-todos-leidos', 'crear-consulta'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -44,6 +44,7 @@ class UsuarioAvisoController extends Controller
                 'class' => VerbFilter::class,
                 'actions' => [
                     'marcar-leido' => ['POST'],
+                    'marcar-no-leido' => ['POST'],
                     'marcar-todos-leidos' => ['POST'],
                     'aceptar' => ['POST'],
                     'responder' => ['POST'],
@@ -180,6 +181,31 @@ class UsuarioAvisoController extends Controller
             if ($actualizados > 0) {
                 $this->registrar('Aviso marcado como leído: ' . $aviso->id);
                 Yii::$app->session->setFlash('success', 'Aviso marcado como leído.');
+            }
+        }
+
+        return $this->redirect(Yii::$app->request->post('volver') === 'view' ? ['view', 'id' => $aviso->id] : ['index']);
+    }
+
+    /**
+     * Marca como no leído por POST un único aviso perteneciente al usuario autenticado.
+     *
+     * @param int $id Identificador del aviso.
+     * @return \yii\web\Response
+     */
+    public function actionMarcarNoLeido($id)
+    {
+        $aviso = $this->buscarAvisoPropio($id);
+        $uid = (int) Yii::$app->user->id;
+
+        if ($aviso->fecha_lectura !== null) {
+            $actualizados = UsuarioAviso::updateAll(
+                ['fecha_lectura' => null],
+                ['id' => (int) $aviso->id, 'destino_usuario_id' => $uid]
+            );
+            if ($actualizados > 0) {
+                $this->registrar('Aviso marcado como no leído: ' . $aviso->id);
+                Yii::$app->session->setFlash('success', 'Aviso marcado como no leído.');
             }
         }
 

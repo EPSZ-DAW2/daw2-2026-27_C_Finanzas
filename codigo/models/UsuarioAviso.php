@@ -344,12 +344,10 @@ class UsuarioAviso extends \yii\db\ActiveRecord
                 if (strpos((string) $aviso->titulo, '[' . $etiquetaPeriodo . ']') !== false) {
                     return true;
                 }
-                if ($aviso->titulo === 'Te acercas a tu límite') {
-                    [$inicio, $fin] = $presupuesto->getRangoPeriodo($hoy);
-                    $fechaAviso = substr((string) $aviso->fecha_aviso, 0, 10);
-                    if ($fechaAviso >= $inicio && $fechaAviso <= $fin) {
-                        return true;
-                    }
+                [$inicio, $fin] = $presupuesto->getRangoPeriodo($hoy);
+                $fechaAviso = substr((string) $aviso->fecha_aviso, 0, 10);
+                if ($fechaAviso >= $inicio && $fechaAviso <= $fin) {
+                    return true;
                 }
             }
         }

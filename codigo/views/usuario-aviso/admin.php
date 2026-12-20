@@ -40,6 +40,12 @@ $this->params['breadcrumbs'][] = $this->title;
         </div>
     </header>
 
+    <div class="alert alert-info mb-4">
+        La limpieza de avisos leídos también puede programarse por consola con
+        <code>php yii aviso/purgar</code> (retención actual: <strong><?= (int) $diasRetencion ?> días</strong>).
+        Las consultas/incidencias sin aceptar, los avisos de vencimientos pendientes y las alertas presupuestarias de periodos vigentes (semanales, mensuales y anuales) quedan protegidos automáticamente.
+    </div>
+
     <section class="card cf-search-panel mb-4">
         <div class="card-body">
             <div class="cf-search-header cf-form-section-header">
