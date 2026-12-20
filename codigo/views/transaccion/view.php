@@ -7,6 +7,7 @@ use yii\widgets\DetailView;
 /** @var app\models\Transaccion $model */
 /** @var bool $puedeEditar */
 /** @var bool $puedeBorrar */
+/** @var bool $puedeConsultarRecibos */
 
 $this->title = $model->descripcion;
 
@@ -264,5 +265,78 @@ $etiquetas = $model->getEtiquetas()
         </div>
 
     </div>
+
+    <?php if ($puedeConsultarRecibos && ($model->clase_movimiento_id === 'G' || $model->getTransaccionesRecibos()->exists())): ?>
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title mb-3">Recibos y comprobantes digitales</h5>
+                <?php $recibos = $model->getTransaccionesRecibos()->orderBy(['orden' => SORT_ASC, 'id' => SORT_ASC])->all(); ?>
+                <?php if (!$recibos): ?>
+                    <p class="text-muted">Este movimiento no tiene recibos asociados.</p>
+                <?php else: ?>
+                    <?php foreach ($recibos as $recibo): ?>
+                        <div class="border rounded p-3 mb-2">
+                            <p class="mb-1"><strong><?= Html::encode($recibo->nombre_original) ?></strong></p>
+                            <p class="text-muted small"><?= Html::encode($recibo->tipo_mime) ?> · <?= Html::encode(number_format($recibo->tamanio / 1024, 1, ',', '.')) ?> KiB</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <?php if (in_array($recibo->tipo_mime, ['image/jpeg', 'image/png'], true)): ?>
+                                    <?= Html::a('Ver imagen', ['ver-recibo', 'id' => $recibo->id], [
+                                        'class' => 'btn btn-outline-primary js-ver-recibo',
+                                        'data-nombre' => $recibo->nombre_original,
+                                        'target' => '_blank', 'rel' => 'noopener',
+                                    ]) ?>
+                                <?php else: ?>
+                                    <?= Html::a('Ver PDF', ['ver-recibo', 'id' => $recibo->id], [
+                                        'class' => 'btn btn-outline-primary', 'target' => '_blank', 'rel' => 'noopener',
+                                    ]) ?>
+                                <?php endif; ?>
+                                <?= Html::a('Descargar', ['descargar-recibo', 'id' => $recibo->id], ['class' => 'btn btn-outline-secondary']) ?>
+                                <?php if ($puedeEditar): ?>
+                                    <?= Html::beginForm(['eliminar-recibo', 'id' => $recibo->id], 'post', ['class' => 'd-inline']) ?>
+                                    <?= Html::submitButton('Eliminar recibo', ['class' => 'btn btn-outline-danger',
+                                        'data-confirm' => '¿Seguro que quieres eliminar este recibo?']) ?>
+                                    <?= Html::endForm() ?>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+                <?php if ($puedeEditar && $model->clase_movimiento_id === 'G'): ?>
+                    <?= Html::a('Añadir recibos', ['update', 'id' => $model->id, '#' => 'bloque-recibos'], ['class' => 'btn btn-primary mt-2']) ?>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <dialog id="visor-recibo" class="border rounded bg-body text-body p-3" style="width:min(90vw,850px);max-height:90vh" aria-labelledby="visor-recibo-titulo">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                <h5 id="visor-recibo-titulo" class="mb-0 text-break">Recibo</h5>
+                <button type="button" class="btn btn-outline-secondary" id="cerrar-visor-recibo">Cerrar</button>
+            </div>
+            <img id="imagen-visor-recibo" alt="Recibo del movimiento" class="img-fluid d-block mx-auto" style="max-height:70vh;object-fit:contain">
+            <p id="error-visor-recibo" class="text-danger mt-2" hidden>No se ha podido cargar el archivo.</p>
+        </dialog>
+        <?php
+        $this->registerJs(<<<'JS'
+        (() => {
+            const visor = document.getElementById('visor-recibo');
+            const imagen = document.getElementById('imagen-visor-recibo');
+            const error = document.getElementById('error-visor-recibo');
+            if (!visor || typeof visor.showModal !== 'function') return;
+            imagen.addEventListener('error', () => { error.hidden = false; });
+            document.querySelectorAll('.js-ver-recibo').forEach(enlace => {
+                enlace.addEventListener('click', evento => {
+                    evento.preventDefault();
+                    error.hidden = true;
+                    document.getElementById('visor-recibo-titulo').textContent = enlace.dataset.nombre;
+                    imagen.src = enlace.href;
+                    visor.showModal();
+                });
+            });
+            document.getElementById('cerrar-visor-recibo').addEventListener('click', () => visor.close());
+            visor.addEventListener('close', () => imagen.removeAttribute('src'));
+        })();
+        JS);
+        ?>
+    <?php endif; ?>
 
 </div>

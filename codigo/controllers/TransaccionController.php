@@ -12,6 +12,8 @@ use app\models\Registro;
 use app\models\Configuracion;
 use app\models\Vencimiento;
 use app\models\TransaccionRecibo;
+use app\models\TransaccionRecibosForm;
+use app\models\ReciboAlmacen;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\ForbiddenHttpException;
@@ -45,6 +47,9 @@ class TransaccionController extends Controller
                     'create' => ['GET', 'POST'],
                     'update' => ['GET', 'POST'],
                     'delete' => ['POST'],
+                    'ver-recibo' => ['GET'],
+                    'descargar-recibo' => ['GET'],
+                    'eliminar-recibo' => ['POST'],
                 ],
             ],
         ];
@@ -126,6 +131,7 @@ class TransaccionController extends Controller
             'model' => $model,
             'puedeEditar' => $this->puedeEditar($model),
             'puedeBorrar' => $this->puedeBorrar($model),
+            'puedeConsultarRecibos' => $this->puedeVer($model),
         ]);
     }
 
@@ -145,6 +151,7 @@ class TransaccionController extends Controller
         // Preparar el formulario de etiquetas.
         $etiquetasForm = new TransaccionEtiquetasForm();
         $etiquetasForm->preparar($model);
+        $recibosForm = new TransaccionRecibosForm();
 
         if (Yii::$app->request->isPost) {
 
@@ -157,7 +164,13 @@ class TransaccionController extends Controller
                 $etiquetasForm
             );
 
-            if ($formularioValido && $etiquetasValidas) {
+            $recibosValidos = $recibosForm->cargar();
+            if ($recibosForm->archivos && $model->clase_movimiento_id !== 'G') {
+                $recibosForm->addError('archivos', 'Solo puedes adjuntar recibos a gastos.');
+                $recibosValidos = false;
+            }
+
+            if ($formularioValido && $etiquetasValidas && $recibosValidos) {
 
                 $model->usuario_id = $usuarioId;
                 $model->crea_usuario_id = $usuarioId;
@@ -185,7 +198,8 @@ class TransaccionController extends Controller
 
                 if ($this->guardarMovimiento(
                     $model,
-                    $etiquetasForm
+                    $etiquetasForm,
+                    $recibosForm
                 )) {
 
                     Yii::$app->session->setFlash(
@@ -204,6 +218,7 @@ class TransaccionController extends Controller
         return $this->render('create', [
             'model' => $model,
             'etiquetasForm' => $etiquetasForm,
+            'recibosForm' => $recibosForm,
         ]);
     }
 
@@ -226,6 +241,7 @@ class TransaccionController extends Controller
         // Recuperar las etiquetas ya asociadas.
         $etiquetasForm = new TransaccionEtiquetasForm();
         $etiquetasForm->preparar($model);
+        $recibosForm = new TransaccionRecibosForm();
 
         if (Yii::$app->request->isPost) {
 
@@ -238,7 +254,13 @@ class TransaccionController extends Controller
                 $etiquetasForm
             );
 
-            if ($formularioValido && $etiquetasValidas) {
+            $recibosValidos = $recibosForm->cargar();
+            if ($recibosForm->archivos && $model->clase_movimiento_id !== 'G') {
+                $recibosForm->addError('archivos', 'Solo puedes adjuntar recibos a gastos.');
+                $recibosValidos = false;
+            }
+
+            if ($formularioValido && $etiquetasValidas && $recibosValidos) {
 
                 // Proteger propietario, ámbito y auditoría.
                 $model->usuario_id = $anteriores['usuario_id'];
@@ -252,6 +274,7 @@ class TransaccionController extends Controller
                 if ($this->guardarMovimiento(
                     $model,
                     $etiquetasForm,
+                    $recibosForm,
                     $anteriores
                 )) {
 
@@ -268,9 +291,17 @@ class TransaccionController extends Controller
             }
         }
 
+        // Si hubo una petición manipulada, mostrar los valores protegidos reales.
+        if ($model->getVencimientos()->exists()) {
+            foreach (['cuenta_id', 'categoria_id', 'fecha', 'clase_movimiento_id', 'importe'] as $campo) {
+                $model->$campo = $anteriores[$campo];
+            }
+        }
+
         return $this->render('update', [
             'model' => $model,
             'etiquetasForm' => $etiquetasForm,
+            'recibosForm' => $recibosForm,
         ]);
     }
 
@@ -343,12 +374,7 @@ class TransaccionController extends Controller
         $fallos = false;
         foreach ($rutas as $ruta) {
             try {
-                if (is_link($ruta)) {
-                    throw new \RuntimeException('No se admite un enlace simbólico como recibo.');
-                }
-                if (file_exists($ruta) && (!is_file($ruta) || !unlink($ruta))) {
-                    throw new \RuntimeException('No se pudo eliminar un archivo de recibo.');
-                }
+                ReciboAlmacen::eliminarRuta($ruta);
             } catch (\Throwable $e) {
                 $fallos = true;
                 Yii::error(['movimiento' => $id, 'archivo' => $ruta, 'error' => $e->getMessage()], __METHOD__);
@@ -364,21 +390,127 @@ class TransaccionController extends Controller
     }
 
     /**
-     * Carpeta custodiada común para el borrado y la futura subida de recibos.
+     * Carpeta custodiada común para la subida y el borrado de recibos.
      * El entorno local de pruebas puede definir un alias independiente.
      */
     private function rutaRecibo(string $nombre): string
     {
-        if (!preg_match('/\A[A-Za-z0-9][A-Za-z0-9._-]{0,254}\z/', $nombre)
-            || substr($nombre, -1) === '.'
-            || preg_match('/\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|\z)/i', $nombre)) {
-            throw new \RuntimeException('Nombre interno de recibo no válido.');
+        return ReciboAlmacen::ruta($nombre);
+    }
+
+    /** Entrega un recibo solo a quien pueda consultar su movimiento. */
+    public function actionVerRecibo($id)
+    {
+        return $this->enviarRecibo($id, true);
+    }
+
+    public function actionDescargarRecibo($id)
+    {
+        return $this->enviarRecibo($id, false);
+    }
+
+    private function enviarRecibo($id, bool $inline)
+    {
+        $recibo = $this->buscarRecibo($id);
+        if (!$recibo->transaccion || !$this->puedeVer($recibo->transaccion)) {
+            // Los comprobantes no tienen excepción administrativa de lectura global.
+            throw new NotFoundHttpException('El recibo solicitado no está disponible.');
         }
-        $directorio = Yii::getAlias('@recibosTransacciones', false);
-        if ($directorio === false) {
-            $directorio = Yii::getAlias('@app/uploads/recibos');
+        try {
+            $ruta = $this->rutaRecibo((string) $recibo->nombre);
+            if (!isset(TransaccionRecibosForm::MIME_EXTENSION[$recibo->tipo_mime])
+                || is_link($ruta) || !is_file($ruta) || !is_readable($ruta)) {
+                throw new \RuntimeException('Fichero de recibo ausente o inválido.');
+            }
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($ruta);
+            if ($mime !== $recibo->tipo_mime || filesize($ruta) !== (int) $recibo->tamanio) {
+                throw new \RuntimeException('El fichero no coincide con sus metadatos.');
+            }
+        } catch (\Throwable $e) {
+            Yii::error($e, __METHOD__);
+            throw new NotFoundHttpException('El archivo del recibo no está disponible.');
         }
-        return rtrim($directorio, '/\\') . DIRECTORY_SEPARATOR . $nombre;
+        // Nombre de descarga sin caracteres de control ni rutas.
+        $nombre = basename(str_replace('\\', '/', (string) $recibo->nombre_original));
+        $nombre = preg_replace('/[\x00-\x1F\x7F]/', '', $nombre);
+        if ($nombre === '' || !mb_check_encoding($nombre, 'UTF-8')) {
+            $nombre = 'recibo.' . TransaccionRecibosForm::MIME_EXTENSION[$mime];
+        }
+        $respuesta = Yii::$app->response->sendFile($ruta, $nombre, [
+            'mimeType' => $mime,
+            'inline' => $inline,
+        ]);
+        $respuesta->headers->set('Cache-Control', 'private, no-store');
+        $respuesta->headers->set('X-Content-Type-Options', 'nosniff');
+        return $respuesta;
+    }
+
+    private function buscarRecibo($id): TransaccionRecibo
+    {
+        $id = filter_var($id, FILTER_VALIDATE_INT);
+        if ($id === false || $id <= 0 || !($recibo = TransaccionRecibo::findOne($id))) {
+            throw new NotFoundHttpException('El recibo solicitado no está disponible.');
+        }
+        return $recibo;
+    }
+
+    /** Elimina un recibo individual con el mismo permiso que la edición. */
+    public function actionEliminarRecibo($id)
+    {
+        $recibo = $this->buscarRecibo($id);
+        $movimientoId = (int) $recibo->transaccion_id;
+        $tx = Yii::$app->db->beginTransaction();
+        $ruta = null;
+        try {
+            // Orden de bloqueo común con el borrado y la edición del movimiento.
+            $model = Transaccion::findBySql(
+                'SELECT * FROM {{%transacciones}} WHERE id = :id FOR UPDATE',
+                [':id' => $movimientoId]
+            )->one();
+            if ($model === null) {
+                throw new NotFoundHttpException('El movimiento solicitado no está disponible.');
+            }
+            if (!$this->puedeEditar($model)) {
+                throw new ForbiddenHttpException('No tienes permiso para eliminar este recibo.');
+            }
+            $recibo = TransaccionRecibo::findBySql(
+                'SELECT * FROM {{%transacciones_recibos}} WHERE id = :id AND transaccion_id = :mov FOR UPDATE',
+                [':id' => $recibo->id, ':mov' => $movimientoId]
+            )->one();
+            if ($recibo === null) {
+                throw new NotFoundHttpException('El recibo solicitado no está disponible.');
+            }
+            if (!TransaccionRecibo::find()->where(['nombre' => $recibo->nombre])
+                ->andWhere(['<>', 'id', $recibo->id])->exists()) {
+                $ruta = $this->rutaRecibo((string) $recibo->nombre);
+            }
+            if ($recibo->delete() !== 1) {
+                throw new \RuntimeException('No se pudo eliminar el recibo.');
+            }
+            $tx->commit();
+        } catch (\yii\web\HttpException $e) {
+            if ($tx->isActive) {
+                $tx->rollBack();
+            }
+            throw $e;
+        } catch (\Throwable $e) {
+            if ($tx->isActive) {
+                $tx->rollBack();
+            }
+            Yii::error($e, __METHOD__);
+            Yii::$app->session->setFlash('error', 'No se ha podido eliminar el recibo.');
+            return $this->redirect(['view', 'id' => $movimientoId]);
+        }
+        Yii::$app->session->setFlash('success', 'Recibo eliminado correctamente.');
+        if ($ruta !== null) {
+            try {
+                ReciboAlmacen::eliminarRuta($ruta);
+            } catch (\Throwable $e) {
+                Yii::error($e, __METHOD__);
+                Yii::$app->session->setFlash('warning', 'El recibo se ha eliminado, pero queda pendiente la limpieza del archivo.');
+            }
+        }
+        return $this->redirect(['view', 'id' => $movimientoId]);
     }
 
     /**
@@ -470,11 +602,12 @@ class TransaccionController extends Controller
     }
 
     /**
-     * Guarda el movimiento y sus etiquetas de forma atómica.
+     * Guarda el movimiento, las etiquetas y los metadatos de recibos de forma atómica.
      */
     private function guardarMovimiento(
         Transaccion $model,
         TransaccionEtiquetasForm $etiquetasForm,
+        TransaccionRecibosForm $recibosForm,
         $anteriores = null
     ) {
         $eraNuevo = $model->isNewRecord;
@@ -484,10 +617,29 @@ class TransaccionController extends Controller
             : $model->getOldAttributes();
 
         $transaction = null;
+        $rutasNuevas = [];
 
         try {
 
             $transaction = Yii::$app->db->beginTransaction();
+
+            if (!$eraNuevo) {
+                $actual = Transaccion::findBySql(
+                    'SELECT * FROM {{%transacciones}} WHERE id = :id FOR UPDATE',
+                    [':id' => $model->id]
+                )->one();
+                if ($actual === null || !$this->puedeEditar($actual)
+                    || $actual->getAttributes() != $estadoAnterior) {
+                    $transaction->rollBack();
+                    $model->addError('descripcion', 'El movimiento ha cambiado o ya no está autorizado. Recarga la ficha.');
+                    return false;
+                }
+                if ($model->clase_movimiento_id !== 'G' && $actual->getTransaccionesRecibos()->exists()) {
+                    $transaction->rollBack();
+                    $model->addError('clase_movimiento_id', 'Elimina antes los recibos para convertir el gasto en ingreso.');
+                    return false;
+                }
+            }
 
             // Guardar primero el movimiento.
             if (!$model->save()) {
@@ -511,7 +663,24 @@ class TransaccionController extends Controller
                 return false;
             }
 
-            // Confirmar el movimiento y sus etiquetas.
+            // Registrar los archivos y sus metadatos dentro de la misma operación.
+            $orden = (int) $model->getTransaccionesRecibos()->max('orden');
+            foreach ($recibosForm->getMetadatos() as $datos) {
+                $nombre = ReciboAlmacen::guardar($datos, $rutasNuevas);
+                $recibo = new TransaccionRecibo([
+                    'transaccion_id' => $model->id,
+                    'nombre' => $nombre,
+                    'nombre_original' => $datos['original'],
+                    'tipo_mime' => $datos['mime'],
+                    'tamanio' => $datos['bytes'],
+                    'orden' => ++$orden,
+                    'crea_usuario_id' => (int) Yii::$app->user->id,
+                    'crea_fecha' => date('Y-m-d H:i:s'),
+                ]);
+                if (!$recibo->save()) {
+                    throw new \RuntimeException('No se pudieron guardar los metadatos del recibo.');
+                }
+            }
             $transaction->commit();
 
         } catch (\Throwable $e) {
@@ -522,6 +691,13 @@ class TransaccionController extends Controller
                 $transaction->rollBack();
             }
 
+            foreach ($rutasNuevas as $rutaNueva) {
+                try {
+                    ReciboAlmacen::eliminarRuta($rutaNueva);
+                } catch (\Throwable $limpieza) {
+                    Yii::error($limpieza, __METHOD__);
+                }
+            }
             $this->restaurarEstadoModelo(
                 $model,
                 $eraNuevo,
@@ -532,7 +708,7 @@ class TransaccionController extends Controller
 
             $model->addError(
                 'descripcion',
-                'No se ha podido guardar el movimiento y sus etiquetas.'
+                'No se ha podido guardar el movimiento, sus etiquetas o sus recibos.'
             );
 
             return false;
@@ -627,15 +803,8 @@ class TransaccionController extends Controller
      */
     private function puedeEditar(Transaccion $model)
     {
-        if ($model->grupo_id === null) {
-
-            return (int) $model->usuario_id
-                === (int) Yii::$app->user->id;
-        }
-
-        return GrupoMiembro::puedeColaborar(
-            $model->grupo_id
-        );
+        // Misma regla acordada para editar y borrar movimientos.
+        return $this->puedeBorrar($model);
     }
 
     /**
