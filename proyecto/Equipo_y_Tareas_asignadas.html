@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Proyecto C - Control de Finanzas: Equipo de trabajo y tareas asignadas</title>
+<style>
+    body { font-family: Arial, Helvetica, sans-serif; margin: 2em auto; max-width: 1000px; color: #1d2b26; line-height: 1.45; }
+    h1 { font-size: 1.6em; margin-bottom: .2em; }
+    h2 { font-size: 1.2em; margin-top: 1.8em; border-bottom: 2px solid #1f6f5c; padding-bottom: .2em; }
+    p.sub { color: #5b6b65; margin-top: 0; }
+    table { border-collapse: collapse; width: 100%; margin-top: .8em; }
+    th, td { border: 1px solid #b9c7c1; padding: .55em .7em; vertical-align: top; text-align: left; }
+    th { background: #1f6f5c; color: #fff; }
+    tr:nth-child(even) td { background: #f3f7f5; }
+    ul { margin: .2em 0 .2em 1.2em; padding: 0; }
+    .rol { display: inline-block; font-size: .85em; font-weight: bold; background: #e5f2ed; color: #1f6f5c; border-radius: 4px; padding: 0 .4em; }
+    .nota { font-size: .9em; color: #5b6b65; }
+</style>
+</head>
+<body>
+
+<h1>Proyecto C &ndash; Control de Finanzas</h1>
+<p class="sub">Equipo de trabajo, subgrupos y tareas asignadas &middot; DAW2 2026-27 &middot; EPS Zamora (USAL)</p>
+
+<h2>1. Integrantes del equipo</h2>
+<table>
+    <tr><th>#</th><th>Integrante</th><th>Usuario de GitHub</th><th>Subgrupo</th></tr>
+    <tr><td>1</td><td>Daniela Alexsandra B.F.</td><td>DaniBF</td><td>C1</td></tr>
+    <tr><td>2</td><td>Inass Atmani</td><td>inesati</td><td>C1</td></tr>
+    <tr><td>3</td><td>Mohamed Amine A.</td><td>aminea-bm</td><td>C2</td></tr>
+    <tr><td>4</td><td>Ayoub N.</td><td>AYOUB-Nadi</td><td>C2</td></tr>
+    <tr><td>5</td><td>Inés O.A.</td><td>inesoteamo</td><td>C3</td></tr>
+    <tr><td>6</td><td>Diego C.C.</td><td>DiegoJariego</td><td>C3</td></tr>
+    <tr><td>7</td><td>Álvaro J.M.</td><td>Varo230</td><td>C4</td></tr>
+    <tr><td>8</td><td>Mohamed Sarsout</td><td>Msarsout</td><td>C4</td></tr>
+</table>
+
+<h2>2. Subgrupos, responsabilidades y bloques de tareas</h2>
+<p class="nota">Cada número de subgrupo va ligado a su bloque de funciones públicas de la web (W) y a su bloque de tareas de gestión interna (G), según el documento <em>Analisis_Inicial_Funciones_y_Tareas.html</em>.</p>
+<table>
+    <tr><th>Grupo</th><th>Integrantes</th><th>Responsabilidad transversal</th><th>Tareas asignadas</th></tr>
+    <tr>
+        <td><strong>C1 + CO</strong></td>
+        <td>Daniela + Inass</td>
+        <td><span class="rol">Coordinación</span><br>Coordinación del equipo e integración transversal del backend (ramas, revisiones y fusiones en <code>dev</code>).</td>
+        <td>
+            <strong>W1:</strong>
+            <ul>
+                <li>Acceso de usuario (login y logout).</li>
+                <li>Registro de usuario (alta y confirmación).</li>
+                <li>Gestión de usuario y espacios compartidos.</li>
+            </ul>
+            <strong>G1:</strong>
+            <ul>
+                <li>Mantenimiento de usuarios y control de acceso: roles RBAC, asignación de roles, validación de nuevos usuarios, intentos fallidos y bloqueos.</li>
+                <li>Mantenimiento de grupos compartidos y permisos por integrante.</li>
+                <li>Motor de cálculo financiero y alertas: saldos, balances, flujo de caja y umbrales de gasto.</li>
+                <li>Mantenimiento de registros (LOG) del sistema.</li>
+                <li>Mantenimiento de configuraciones y copias de seguridad.</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td><strong>C2 + BD</strong></td>
+        <td>Mohamed Amine + Ayoub</td>
+        <td><span class="rol">Base de datos</span><br>Diseño y control de la base de datos (esquema, scripts SQL y datos de prueba).</td>
+        <td>
+            <strong>W2:</strong>
+            <ul>
+                <li>Simulador / calculadora pública de presupuestos (invitados).</li>
+                <li>Consulta de movimientos, presupuestos y visor de recibos.</li>
+            </ul>
+            <strong>G2:</strong>
+            <ul>
+                <li>Mantenimiento de categorías financieras.</li>
+                <li>Mantenimiento de presupuestos por categoría.</li>
+                <li>Mantenimiento de transacciones (ingresos y gastos).</li>
+                <li>Mantenimiento y carga de recibos (comprobantes digitales).</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td><strong>C3 + DS</strong></td>
+        <td>Inés + Diego</td>
+        <td><span class="rol">Diseño y estilos</span><br>Diseño web, plantilla principal y estilos de la aplicación.</td>
+        <td>
+            <strong>W3:</strong>
+            <ul>
+                <li>Plantilla principal pública y privada, menú y navegación.</li>
+                <li>Portada inicial (acceso invitado).</li>
+                <li>Panel de flujo de caja en tiempo real (dashboard financiero).</li>
+            </ul>
+            <strong>G3:</strong>
+            <ul>
+                <li>Mantenimiento de cuentas / carteras.</li>
+                <li>Mantenimiento de etiquetas temáticas de gasto.</li>
+                <li>Mantenimiento de consejos / artículos de educación financiera.</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td><strong>C4</strong></td>
+        <td>Álvaro + Mohamed Sarsout</td>
+        <td><span class="rol">Calidad</span><br>Control de calidad y pruebas cruzadas.</td>
+        <td>
+            <strong>W4:</strong>
+            <ul>
+                <li>Seguimiento de metas de ahorro y reportes.</li>
+            </ul>
+            <strong>G4:</strong>
+            <ul>
+                <li>Mantenimiento de metas y objetivos de ahorro.</li>
+                <li>Mantenimiento de vencimientos y pagos próximos.</li>
+                <li>Mantenimiento de reportes automáticos e informes financieros.</li>
+                <li>Mantenimiento de avisos / alertas / incidencias.</li>
+            </ul>
+        </td>
+    </tr>
+</table>
+
+<h2>3. Resumen de responsabilidades del equipo</h2>
+<table>
+    <tr><th>Tarea</th><th>Responsables</th></tr>
+    <tr><td>Coordinación del equipo</td><td>C1: Daniela (coordinadora) e Inass</td></tr>
+    <tr><td>Diseño y control de la base de datos</td><td>C2: Mohamed Amine y Ayoub</td></tr>
+    <tr><td>Diseño web y estilos de la aplicación</td><td>C3: Inés y Diego</td></tr>
+    <tr><td>Control de calidad y pruebas cruzadas</td><td>C4: Álvaro y Mohamed Sarsout</td></tr>
+</table>
+
+<p class="nota">Repositorio: EPSZ-DAW2/daw2-2026-27_C_Finanzas (GitHub). Cada subgrupo trabaja en su rama <code>feature/…</code> y los cambios se integran en <code>dev</code> mediante Pull Request.</p>
+
+</body>
+</html>
