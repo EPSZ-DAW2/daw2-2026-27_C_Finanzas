@@ -26,8 +26,8 @@ if (!$model->estaVigente()) {
         <div class="progress-bar <?= $color ?>" style="width: <?= $pct ?>%"></div>
     </div>
     <div class="d-flex justify-content-between gap-2 mt-1 <?= $grande ? '' : 'small' ?>">
-        <span><?= Html::encode($f->asCurrency($gastado, 'EUR')) ?>
-            <span class="text-body-secondary">de <?= Html::encode($f->asCurrency($model->importe_limite, 'EUR')) ?></span></span>
+        <span><?= Html::encode($f->asCurrency($gastado, $model->grupo->divisa ?? 'EUR')) ?>
+            <span class="text-body-secondary">de <?= Html::encode($f->asCurrency($model->importe_limite, $model->grupo->divisa ?? 'EUR')) ?></span></span>
         <span class="fw-semibold"><?= $pctTexto ?> %</span>
     </div>
 </div>
