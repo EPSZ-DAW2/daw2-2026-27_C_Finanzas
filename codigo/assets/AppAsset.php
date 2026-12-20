@@ -30,6 +30,7 @@ class AppAsset extends AssetBundle
     public $css = [
         'css/site.css',
         'css/finanzas-ui.css',
+        'css/finanzas-motion.css',
     ];
 
     public $js = [
@@ -37,6 +38,7 @@ class AppAsset extends AssetBundle
 
         // C1 - Componente corporativo de confirmaciones.
         'js/finanzas-confirm.js',
+        'js/finanzas-motion.js',
     ];
 
     public $jsOptions = [
