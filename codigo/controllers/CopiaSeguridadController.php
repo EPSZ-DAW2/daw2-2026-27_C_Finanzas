@@ -51,6 +51,17 @@ class CopiaSeguridadController extends Controller
     {
         $ruta = Yii::getAlias('@runtime/copias-seguridad');
         FileHelper::createDirectory($ruta, 0775, true);
+
+        // Seguridad: si el servidor publica toda la carpeta del proyecto (XAMPP),
+        // Apache no debe servir las copias. Solo se descargan con actionDescargar (sysadmin).
+        $htaccess = $ruta . DIRECTORY_SEPARATOR . '.htaccess';
+        if (!is_file($htaccess)) {
+            file_put_contents($htaccess, "Require all denied\n");
+        }
+        $indice = $ruta . DIRECTORY_SEPARATOR . 'index.html';
+        if (!is_file($indice)) {
+            file_put_contents($indice, '');
+        }
         return $ruta;
     }
 
