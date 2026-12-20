@@ -1,0 +1,564 @@
+/*
+ * Control de Finanzas - Efectos de movimiento comunes (C1).
+ *
+ * Complementa a finanzas-ui.css sin cambiar colores, tamaños ni la lógica.
+ * Las clases cf-revelar y cf-visible las añade finanzas-motion.js, así que
+ * sin JavaScript todo se ve igual que antes. Si el usuario tiene activado
+ * "Reducir movimiento" en su sistema, no se aplica ningún efecto.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+
+    /* 1. Entrada suave del contenido principal al cargar la página */
+    .cf-motion main {
+        animation: cf-entrada .45s cubic-bezier(.2, .7, .2, 1) both;
+    }
+
+    /* 2. Aparición escalonada de tarjetas, tablas y formularios */
+    .cf-motion .cf-revelar {
+        opacity: 0;
+        transform: translateY(14px);
+        transition:
+            opacity .5s ease,
+            transform .55s cubic-bezier(.2, .7, .2, 1);
+        transition-delay: var(--cf-retraso, 0ms);
+    }
+
+    .cf-motion .cf-revelar.cf-visible {
+        opacity: 1;
+        transform: none;
+    }
+
+    /* 3. Tarjetas de cifras: se elevan un poco al pasar el ratón */
+    .cf-panel-kpi,
+    .cf-panel-card,
+    .cf-cuenta-metrica,
+    .cf-informe-kpi,
+    a.card {
+        transition: transform .22s ease, box-shadow .22s ease;
+    }
+
+    .cf-panel-kpi:hover,
+    .cf-cuenta-metrica:hover,
+    .cf-informe-kpi:hover,
+    a.card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 24px rgba(23, 43, 37, .10);
+    }
+
+    [data-bs-theme="dark"] .cf-panel-kpi:hover,
+    [data-bs-theme="dark"] .cf-cuenta-metrica:hover,
+    [data-bs-theme="dark"] .cf-informe-kpi:hover,
+    [data-bs-theme="dark"] a.card:hover {
+        box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
+    }
+
+    /* 4. Botones: respuesta al pulsar */
+    .btn {
+        transition:
+            transform .12s ease,
+            background-color .15s ease,
+            border-color .15s ease,
+            color .15s ease,
+            box-shadow .15s ease;
+    }
+
+    .btn:active:not(:disabled) {
+        transform: scale(.97);
+    }
+
+    /* 5. Barras de progreso (presupuestos, metas): crecen hasta su valor */
+    .progress-bar {
+        transition: width .9s cubic-bezier(.2, .7, .2, 1);
+    }
+
+    /* 6. Menú lateral: el enlace se desplaza un poco al pasar el ratón */
+    .cf-nav-link {
+        transition: background-color .15s ease, color .15s ease, transform .2s ease;
+    }
+
+    .cf-nav-link:hover:not(.active) {
+        transform: translateX(3px);
+    }
+
+    /* 7. Filas de tablas y mensajes */
+    .table tbody tr {
+        transition: background-color .15s ease;
+    }
+
+    .alert {
+        animation: cf-aviso .35s ease both;
+    }
+}
+
+@keyframes cf-entrada {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@keyframes cf-aviso {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+/* ==================================================================
+ * PORTADA (site/index): efectos propios, solo con movimiento permitido
+ * ================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+
+    /* A. Cabecera "Tu espacio financiero": luz verde y dorada que se mueve despacio */
+    .cf-motion .cf-home-hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+    }
+
+    .cf-motion .cf-home-hero::before {
+        content: "";
+        position: absolute;
+        inset: -40%;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            radial-gradient(28% 34% at 20% 30%, rgba(117, 214, 165, .22), transparent 70%),
+            radial-gradient(24% 30% at 78% 70%, rgba(241, 198, 117, .16), transparent 70%),
+            radial-gradient(30% 36% at 60% 20%, rgba(31, 111, 92, .30), transparent 70%);
+        animation: cf-aurora 18s ease-in-out infinite alternate;
+    }
+
+    .cf-motion .cf-home-kicker { animation: cf-entrada .5s ease both; }
+    .cf-motion .cf-home-title  { animation: cf-titulo .7s cubic-bezier(.2, .7, .2, 1) .08s both; }
+    .cf-motion .cf-home-lead   { animation: cf-entrada .6s ease .2s both; }
+
+    /* B. Tarjeta "Resumen financiero": flota suave y sus barras crecen (se repite) */
+    .cf-motion .cf-home-preview {
+        animation: cf-flotar 7s ease-in-out infinite;
+    }
+
+    .cf-home-preview svg rect {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+    }
+
+    .cf-preview-animar svg rect {
+        animation: cf-barra .8s cubic-bezier(.2, .7, .2, 1) both;
+        animation-delay: calc(var(--cf-i, 0) * 70ms);
+    }
+
+    /* C. Accesos rápidos: el color sigue al cursor, solo en el borde de la tarjeta */
+    .cf-motion .cf-home a.card,
+    .cf-motion .cf-home-card {
+        position: relative;
+        isolation: isolate;
+    }
+
+    .cf-motion .cf-home a.card::after,
+    .cf-motion .cf-home-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        padding: 2px;
+        border-radius: inherit;
+        pointer-events: none;
+        background: radial-gradient(
+            110px circle at var(--cf-x, 50%) var(--cf-y, 50%),
+            rgba(117, 214, 165, .95),
+            rgba(241, 198, 117, .65) 35%,
+            transparent 60%
+        );
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+        opacity: 0;
+        transition: opacity .25s ease;
+    }
+
+    .cf-motion .cf-home a.card:hover::after,
+    .cf-motion .cf-home-card:hover::after {
+        opacity: 1;
+    }
+
+    .cf-home a.card:hover .cf-feature-icon,
+    .cf-home-card:hover .cf-feature-icon {
+        animation: cf-icono .5s ease;
+    }
+
+    /* D. Regla 50/30/20 del simulador: los tramos se llenan y brillan */
+    .cf-home-rule {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .cf-home-rule > span {
+        transform-origin: left center;
+    }
+
+    .cf-regla-animar > span {
+        animation: cf-tramo .7s cubic-bezier(.2, .7, .2, 1) both;
+        animation-delay: calc(var(--cf-i, 0) * 160ms);
+    }
+
+    .cf-motion .cf-home-rule::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%);
+        transform: translateX(-120%);
+        animation: cf-brillo 4.5s ease-in-out 1.2s infinite;
+    }
+}
+
+@keyframes cf-aurora {
+    0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50%  { transform: translate3d(4%, -3%, 0) rotate(8deg); }
+    100% { transform: translate3d(-3%, 4%, 0) rotate(-6deg); }
+}
+
+@keyframes cf-titulo {
+    from { opacity: 0; transform: translateY(16px); letter-spacing: .02em; }
+}
+
+@keyframes cf-flotar {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-6px); }
+}
+
+@keyframes cf-barra {
+    from { transform: scaleY(0); }
+}
+
+@keyframes cf-icono {
+    0%, 100% { transform: translateY(0); }
+    40%      { transform: translateY(-4px) scale(1.06); }
+}
+
+@keyframes cf-tramo {
+    from { transform: scaleX(0); opacity: .4; }
+}
+
+@keyframes cf-brillo {
+    0%       { transform: translateX(-120%); }
+    40%, 100% { transform: translateX(120%); }
+}
+
+/* ==================================================================
+ * ILUSTRACIONES Y DIAGRAMAS (consejos, portada y cualquier SVG grande)
+ * Las clases las pone finanzas-motion.js.
+ * ================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+
+    /* Monedas: flotan, giran un poco y brillan de vez en cuando */
+    .cf-moneda {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation:
+            cf-moneda-flota 3.6s ease-in-out infinite,
+            cf-moneda-brillo 3.6s ease-in-out infinite;
+        animation-delay: calc(var(--cf-i, 0) * -1.2s);
+    }
+
+    /* Puntos y estrellitas decorativas: parpadean */
+    .cf-chispa {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: cf-chispa 2.4s ease-in-out infinite;
+        animation-delay: calc(var(--cf-i, 0) * -.6s);
+    }
+
+    /* Círculos punteados: la línea gira despacio */
+    .cf-orbita {
+        animation: cf-orbita 6s linear infinite;
+    }
+
+    /* Barras horizontales de las ilustraciones: se llenan */
+    .cf-barra-h {
+        transform-box: fill-box;
+        transform-origin: left center;
+    }
+
+    .cf-ilustracion-animar .cf-barra-h {
+        animation: cf-tramo .8s cubic-bezier(.2, .7, .2, 1) both;
+        animation-delay: calc(var(--cf-i, 0) * 120ms);
+    }
+
+    /* Ilustración principal de una página: flota suave */
+    .cf-consejo-hero-art svg {
+        animation: cf-flotar 7s ease-in-out infinite;
+    }
+
+    /* Ilustraciones de las tarjetas: se acercan un poco al pasar el ratón */
+    .cf-consejo-card-media svg {
+        transition: transform .4s cubic-bezier(.2, .7, .2, 1);
+    }
+
+    a:hover .cf-consejo-card-media svg,
+    .card:hover .cf-consejo-card-media svg {
+        transform: scale(1.05) rotate(-1deg);
+    }
+}
+
+@keyframes cf-moneda-flota {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50%      { transform: translateY(-5px) rotate(-7deg); }
+}
+
+@keyframes cf-moneda-brillo {
+    0%, 65%, 100% { filter: none; }
+    78%           { filter: brightness(1.35) drop-shadow(0 0 6px rgba(255, 213, 122, .9)); }
+}
+
+@keyframes cf-chispa {
+    0%, 100% { opacity: .35; transform: scale(.7); }
+    50%      { opacity: 1; transform: scale(1.25); }
+}
+
+@keyframes cf-orbita {
+    to { stroke-dashoffset: -40; }
+}
+
+/* ==================================================================
+ * PORTADA: botón "Iniciar sesión" de la cabecera (antes salía como enlace)
+ * Borde de luz que gira, destello que lo cruza y efecto imán con el ratón.
+ * ================================================================== */
+@property --cf-giro {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+
+.cf-home-hero .btn-link {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: calc(.5rem + 1px) 1.35rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #75d6a5;
+    text-decoration: none;
+    background: rgba(117, 214, 165, .08);
+    border: 0;
+    border-radius: var(--bs-border-radius-lg, .5rem);
+    box-shadow: inset 0 0 0 1.5px rgba(117, 214, 165, .35);
+    transform: translate(var(--cf-mx, 0px), var(--cf-my, 0px));
+    transition: color .25s, background-color .25s, box-shadow .3s, transform .2s ease-out;
+}
+
+/* Borde de colores (verde y dorado) */
+.cf-home-hero .btn-link::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    padding: 2px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--cf-giro), #75d6a5, #f1c675, #3a8f79, #75d6a5);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+}
+
+/* Destello que cruza el botón */
+.cf-home-hero .btn-link::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -60%;
+    z-index: -1;
+    width: 40%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .28), transparent);
+    transform: skewX(-20deg);
+    pointer-events: none;
+}
+
+.cf-home-hero .btn-link:hover,
+.cf-home-hero .btn-link:focus-visible {
+    color: #fff;
+    background: rgba(117, 214, 165, .18);
+    box-shadow: inset 0 0 0 1.5px transparent, 0 0 26px rgba(117, 214, 165, .45), 0 0 8px rgba(241, 198, 117, .35);
+    transform: translate(var(--cf-mx, 0px), calc(var(--cf-my, 0px) - 2px));
+}
+
+.cf-home-hero .btn-link:active {
+    transform: translate(var(--cf-mx, 0px), var(--cf-my, 0px)) scale(.97);
+}
+
+[data-bs-theme="light"] .cf-home-hero .btn-link {
+    color: #1f6f5c;
+    background: rgba(31, 111, 92, .07);
+    box-shadow: inset 0 0 0 1.5px rgba(31, 111, 92, .3);
+}
+
+[data-bs-theme="light"] .cf-home-hero .btn-link:hover,
+[data-bs-theme="light"] .cf-home-hero .btn-link:focus-visible {
+    color: #064e3b;
+    background: rgba(31, 111, 92, .13);
+    box-shadow: inset 0 0 0 1.5px transparent, 0 6px 22px rgba(31, 111, 92, .3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cf-home-hero .btn-link::before {
+        animation: cf-giro 4s linear infinite;
+    }
+
+    .cf-home-hero .btn-link::after {
+        animation: cf-destello 3.8s ease-in-out infinite 1.2s;
+    }
+
+    .cf-home-hero .btn-link:hover::before {
+        animation-duration: 1.6s;
+    }
+}
+
+@keyframes cf-giro {
+    to { --cf-giro: 360deg; }
+}
+
+@keyframes cf-destello {
+    0%, 55% { left: -60%; }
+    85%, 100% { left: 130%; }
+}
+
+/* ==================================================================
+ * LOGIN: gráfico de la izquierda en bucle continuo (6 s)
+ * La línea se dibuja, un punto dorado la recorre, los puntos aparecen
+ * al llegar la línea, se mantiene y se borra para volver a empezar.
+ * ================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+    .cf-linea-viva {
+        stroke-dasharray: 1;
+        animation: cf-linea 6s linear infinite;
+    }
+
+    .cf-area-viva {
+        animation: cf-area 6s ease-in-out infinite;
+    }
+
+    .cf-punto-vivo {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: cf-punto 6s ease-out infinite both;
+        animation-delay: var(--cf-t, 0s);
+    }
+
+    .cf-cometa {
+        filter: drop-shadow(0 0 5px rgba(241, 198, 117, .95));
+        animation: cf-cometa 6s linear infinite;
+    }
+}
+
+@keyframes cf-linea {
+    0%   { stroke-dashoffset: 1; }
+    45%  { stroke-dashoffset: 0; }
+    82%  { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -1; }
+}
+
+@keyframes cf-area {
+    0%        { opacity: 0; }
+    45%, 82%  { opacity: .12; }
+    100%      { opacity: 0; }
+}
+
+@keyframes cf-punto {
+    0%        { transform: scale(0); }
+    5%        { transform: scale(1.5); }
+    10%, 70%  { transform: scale(1); }
+    80%, 100% { transform: scale(0); }
+}
+
+@keyframes cf-cometa {
+    0%, 44%   { opacity: 1; }
+    50%, 100% { opacity: 0; }
+}
+
+/* ==================================================================
+ * TÍTULOS GRANDES Y SU TEXTO (todas las páginas)
+ * Las palabras del título suben una a una saliendo de un desenfoque,
+ * y después aparece suave el párrafo que lo acompaña.
+ * ================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+    .cf-motion .cf-titulo-partido .cf-palabra {
+        display: inline-block;
+        opacity: 0;
+        transform: translateY(.45em) rotate(2deg);
+        filter: blur(6px);
+    }
+
+    .cf-motion .cf-titulo-visible .cf-palabra {
+        animation: cf-palabra .75s cubic-bezier(.2, .7, .2, 1) both;
+        animation-delay: calc(var(--cf-i, 0) * 55ms);
+    }
+
+    .cf-motion .cf-subtitulo {
+        opacity: 0;
+        transform: translateY(10px);
+        filter: blur(3px);
+    }
+
+    .cf-motion .cf-subtitulo.cf-subtitulo-visible {
+        opacity: 1;
+        transform: none;
+        filter: none;
+        transition: opacity .8s ease, transform .8s cubic-bezier(.2, .7, .2, 1), filter .8s ease;
+        transition-delay: var(--cf-retraso, 0s);
+    }
+
+    /* La portada ya tenía su propia entrada: se sustituye por esta */
+    .cf-motion .cf-home-title.cf-titulo-partido,
+    .cf-motion .cf-home-lead.cf-subtitulo {
+        animation: none;
+    }
+}
+
+@keyframes cf-palabra {
+    from {
+        opacity: 0;
+        transform: translateY(.45em) rotate(2deg);
+        filter: blur(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+        filter: none;
+    }
+}
+
+/* ==================================================================
+ * REGISTRO: barras del panel izquierdo en bucle continuo (6 s)
+ * ================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+    .cf-barra-viva {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+        animation: cf-barra-viva 6s cubic-bezier(.2, .7, .2, 1) infinite both;
+        animation-delay: var(--cf-t, 0s);
+    }
+
+    .cf-punto-final {
+        transform-box: fill-box;
+        transform-origin: center;
+        filter: drop-shadow(0 0 5px rgba(241, 198, 117, .95));
+        animation: cf-punto-final 6s ease-out infinite both;
+    }
+}
+
+@keyframes cf-barra-viva {
+    0%        { transform: scaleY(0); }
+    12%       { transform: scaleY(1.08); }
+    17%, 72%  { transform: scaleY(1); }
+    86%, 100% { transform: scaleY(0); }
+}
+
+@keyframes cf-punto-final {
+    0%, 26%   { opacity: 0; transform: translateY(8px) scale(0); }
+    32%       { opacity: 1; transform: translateY(-4px) scale(1.4); }
+    37%, 72%  { opacity: 1; transform: none; }
+    80%, 100% { opacity: 0; transform: scale(0); }
+}
