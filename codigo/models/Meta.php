@@ -120,7 +120,7 @@ class Meta extends \yii\db\ActiveRecord
             [['usuario_id', 'nombre', 'importe_objetivo'], 'required'],
             [['usuario_id', 'grupo_id', 'cuenta_id', 'crea_usuario_id', 'modi_usuario_id'], 'integer'],
             [['descripcion'], 'string'],
-            [['importe_objetivo'], 'number', 'min' => 0.01],
+            [['importe_objetivo'], 'number', 'min' => 0.01, 'max' => 9999999999.99],
             [['fecha_limite'], 'date', 'format' => 'php:Y-m-d'],
             [['crea_fecha', 'modi_fecha'], 'safe'],
             [['nombre'], 'string', 'max' => 100],

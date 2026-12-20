@@ -3,6 +3,17 @@
 $params = require __DIR__ . '/params.php';
 $db = require __DIR__ . '/db.php';
 
+// Clave secreta de las cookies: cada equipo usa la suya en config/clave-cookies.php
+// (ese archivo NO se sube a GitHub). Si no existe se intenta crear; si no se puede, se usa la antigua.
+$ficheroClave = __DIR__ . '/clave-cookies.php';
+if (!is_file($ficheroClave) && is_writable(__DIR__)) {
+    $temporal = $ficheroClave . '.' . bin2hex(random_bytes(4));
+    if (@file_put_contents($temporal, "<?php\nreturn '" . bin2hex(random_bytes(32)) . "';\n") !== false) {
+        @rename($temporal, $ficheroClave);
+    }
+}
+$claveCookies = is_file($ficheroClave) ? (string) require $ficheroClave : 'EPSZ_DAW2_2026-27';
+
 $config = [
     'id' => 'basic',
     'name' => 'Control de Finanzas',
@@ -57,7 +68,7 @@ $config = [
 
         'request' => [
             // !!! insert a secret key in the following (if it is empty) - this is required by cookie validation
-            'cookieValidationKey' => 'EPSZ_DAW2_2026-27',
+            'cookieValidationKey' => $claveCookies,
         ],
         'cache' => [
             'class' => \yii\caching\FileCache::class,
