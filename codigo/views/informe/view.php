@@ -5,6 +5,8 @@ use yii\widgets\DetailView;
 
 /** @var yii\web\View $this */
 /** @var app\models\Informe $model */
+/** @var float|null $tasaAhorro */
+/** @var array $categoriasActuales */
 
 $this->title = 'Informe financiero';
 $this->params['breadcrumbs'][] = ['label' => 'Informes', 'url' => ['index']];
@@ -45,25 +47,36 @@ $series = [
 
     <!-- Se muestran los importes guardados, no un recálculo de los movimientos actuales. -->
     <div class="row g-3 mb-4">
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="card cf-informe-kpi cf-informe-kpi-main h-100"><div class="card-body">
                 <div class="small mb-2">Balance neto</div>
                 <div class="fs-4 fw-bold text-break"><?= Html::encode($fmt->asCurrency($model->balance_neto, $divisa)) ?></div>
                 <div class="small mt-2"><?= $model->balance_neto < 0 ? 'Balance negativo' : ($model->balance_neto > 0 ? 'Balance positivo' : 'Balance equilibrado') ?></div>
             </div></div>
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="card cf-informe-kpi h-100"><div class="card-body">
                 <div class="small text-body-secondary mb-2">Ingresos del periodo</div>
                 <div class="fs-4 fw-bold importe-ingreso text-break"><?= Html::encode($fmt->asCurrency($model->total_ingresos, $divisa)) ?></div>
                 <div class="small text-body-secondary mt-2">Total de ingresos registrados</div>
             </div></div>
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="card cf-informe-kpi h-100"><div class="card-body">
                 <div class="small text-body-secondary mb-2">Gastos del periodo</div>
                 <div class="fs-4 fw-bold importe-gasto text-break"><?= Html::encode($fmt->asCurrency($model->total_gastos, $divisa)) ?></div>
                 <div class="small text-body-secondary mt-2">Total de gastos registrados</div>
+            </div></div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card cf-informe-kpi h-100"><div class="card-body">
+                <div class="small text-body-secondary mb-2">Tasa de ahorro</div>
+                <div class="fs-4 fw-bold text-break <?= $tasaAhorro === null ? '' : ($tasaAhorro < 0 ? 'importe-gasto' : 'importe-ingreso') ?>">
+                    <?= $tasaAhorro === null ? 'No disponible' : Html::encode($fmt->asPercent($tasaAhorro / 100, 2)) ?>
+                </div>
+                <div class="small text-body-secondary mt-2">
+                    <?= $tasaAhorro === null ? 'Sin ingresos positivos en el periodo' : 'Balance neto / ingresos' ?>
+                </div>
             </div></div>
         </div>
     </div>
@@ -125,8 +138,40 @@ $series = [
             </section>
         </div>
     </div>
+    <section class="card cf-informe-kpi mb-4">
+        <div class="card-body p-3 p-lg-4">
+            <div class="cf-form-section-header">
+                <div class="cf-form-section-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 8h13M7 13h9M7 18h5"/></svg>
+                </div>
+                <div>
+                    <h2 class="h5 mb-1">Categorías con más gasto</h2>
+                    <p class="small text-body-secondary mb-0">Hasta cinco categorías, según los movimientos actuales del periodo seleccionado.</p>
+                </div>
+            </div>
+            <?php if ($categoriasActuales): ?>
+                <?php $maxCategoria = max(0.0, (float) $categoriasActuales[0]['total']); ?>
+                <?php foreach ($categoriasActuales as $categoria): ?>
+                    <?php $porcentaje = $maxCategoria > 0 ? max(0, min(100, 100 * (float) $categoria['total'] / $maxCategoria)) : 0; ?>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 mb-2">
+                            <span class="text-break"><?= Html::encode($categoria['nombre']) ?></span>
+                            <strong class="importe-gasto"><?= Html::encode($fmt->asCurrency($categoria['total'], $divisa)) ?></strong>
+                        </div>
+                        <div class="cf-informe-bar-track" aria-hidden="true">
+                            <div class="cf-informe-bar cf-informe-bar-gasto" style="width: <?= number_format($porcentaje, 4, '.', '') ?>%"></div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <p class="text-body-secondary mb-3">No hay gastos por categoría en los movimientos actuales del periodo.</p>
+            <?php endif; ?>
+            <p class="small text-body-secondary mb-0">Este desglose se consulta al abrir el informe. Puede diferir de los importes históricos si se han modificado los movimientos.</p>
+        </div>
+    </section>
+
     <div class="cf-form-note d-flex align-items-start gap-3">
         <div class="cf-form-section-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-        <div><h2 class="h6 mb-1">Informe histórico</h2><p class="small text-body-secondary mb-0">Los importes corresponden a los movimientos existentes cuando se generó el informe.</p></div>
+        <div><h2 class="h6 mb-1">Informe histórico</h2><p class="small text-body-secondary mb-0">Los ingresos, gastos, balance y tasa de ahorro corresponden a los importes guardados al generar el informe. El desglose de categorías muestra los movimientos actuales del mismo periodo.</p></div>
     </div>
 </div>
