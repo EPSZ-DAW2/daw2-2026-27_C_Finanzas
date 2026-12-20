@@ -280,6 +280,11 @@ class UsuarioController extends Controller
     /** Delega la validación y actualización de credenciales al formulario. */
     public function actionCambiarPassword(): Response|string
     {
+        // C1: mientras el sysadmin actúa como otro usuario no puede hacer esto en su nombre.
+        if (\app\widgets\ActuarComoAviso::activo()) {
+            Yii::$app->session->setFlash('error', 'No se puede cambiar la contraseña mientras actúas como otro usuario.');
+            return $this->redirect(['perfil']);
+        }
         $this->usuarioDelPerfil();
         $model = new CambiarPasswordForm();
         if (Yii::$app->request->isPost && $model->load(Yii::$app->request->post()) && $model->cambiarPassword()) {
@@ -349,6 +354,11 @@ class UsuarioController extends Controller
     /** Registra una solicitud de baja sin borrar ni bloquear la cuenta. */
     public function actionSolicitarBaja(): Response|string
     {
+        // C1: mientras el sysadmin actúa como otro usuario no puede hacer esto en su nombre.
+        if (\app\widgets\ActuarComoAviso::activo()) {
+            Yii::$app->session->setFlash('error', 'No se puede solicitar la baja mientras actúas como otro usuario.');
+            return $this->redirect(['perfil']);
+        }
         $model = $this->usuarioDelPerfil();
         if (!Yii::$app->request->isPost) {
             return $this->render('solicitar-baja', compact('model'));
