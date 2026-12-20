@@ -206,7 +206,7 @@ class ConsejoController extends Controller
     public function actionDelete($id)
     {
         $model = $this->findModel($id);
-        $titulo = $model->titulo;
+        $titulo = \yii\helpers\Html::encode($model->titulo);
 
         if ($model->delete() !== false) {
             $this->registrar('Consejo eliminado: #' . (int) $id . ' "' . $titulo . '".');
