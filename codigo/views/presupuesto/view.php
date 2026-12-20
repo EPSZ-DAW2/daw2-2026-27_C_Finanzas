@@ -13,6 +13,8 @@ $this->params['breadcrumbs'][] = ['label' => 'Presupuestos', 'url' => ['index']]
 $this->params['breadcrumbs'][] = $nombre;
 
 $f = Yii::$app->formatter;
+// Moneda del grupo (o euros si es personal), igual que en la barra de consumo.
+$divisa = $model->grupo->divisa ?? 'EUR';
 list($desde, $hasta) = $model->getRangoPeriodo();
 $gastado = $model->getGastado();
 $disponible = (float)$model->importe_limite - $gastado;
@@ -74,7 +76,7 @@ $usuario = function ($u) {
             <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Gastado</div>
-                    <div class="fs-4 fw-bold"><?= Html::encode($f->asCurrency($gastado, 'EUR')) ?></div>
+                    <div class="fs-4 fw-bold"><?= Html::encode($f->asCurrency($gastado, $divisa)) ?></div>
                 </div>
             </div>
         </div>
@@ -82,7 +84,7 @@ $usuario = function ($u) {
             <div class="card h-100 cf-cuenta-metrica">
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1">Límite</div>
-                    <div class="fs-4 fw-bold"><?= Html::encode($f->asCurrency($model->importe_limite, 'EUR')) ?></div>
+                    <div class="fs-4 fw-bold"><?= Html::encode($f->asCurrency($model->importe_limite, $divisa)) ?></div>
                 </div>
             </div>
         </div>
@@ -91,7 +93,7 @@ $usuario = function ($u) {
                 <div class="card-body">
                     <div class="small text-body-secondary mb-1"><?= $disponible >= 0 ? 'Disponible' : 'Te has pasado' ?></div>
                     <div class="fs-4 fw-bold <?= $disponible >= 0 ? 'importe-ingreso' : 'importe-gasto' ?>">
-                        <?= Html::encode($f->asCurrency(abs($disponible), 'EUR')) ?>
+                        <?= Html::encode($f->asCurrency(abs($disponible), $divisa)) ?>
                     </div>
                 </div>
             </div>
