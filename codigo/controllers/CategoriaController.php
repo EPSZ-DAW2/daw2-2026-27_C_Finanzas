@@ -55,10 +55,19 @@ class CategoriaController extends Controller
         $searchModel = new CategoriaSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
 
+        // Números para las tarjetas de resumen de arriba.
+        $resumen = [
+            'gasto' => Categoria::find()->where(['clase_movimiento_id' => Categoria::CLASE_GASTO, 'categoria_id' => null])->count(),
+            'ingreso' => Categoria::find()->where(['clase_movimiento_id' => Categoria::CLASE_INGRESO, 'categoria_id' => null])->count(),
+            'subcategorias' => Categoria::find()->where(['not', ['categoria_id' => null]])->count(),
+            'pendientes' => Categoria::find()->where(['revisada' => 0])->count(),
+        ];
+
         return $this->render('index', [
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
             'listaPadres' => self::listaPadres(),
+            'resumen' => $resumen,
         ]);
     }
 
@@ -70,8 +79,17 @@ class CategoriaController extends Controller
      */
     public function actionView($id)
     {
+        $model = $this->findModel($id);
+
         return $this->render('view', [
-            'model' => $this->findModel($id),
+            'model' => $model,
+            // Cuántas cosas usan la categoría (se enseñan en tarjetas).
+            'usos' => [
+                'movimientos' => $model->getTransacciones()->count(),
+                'presupuestos' => $model->getPresupuestos()->count(),
+                'vencimientos' => $model->getVencimientos()->count(),
+                'subcategorias' => $model->getHijas()->count(),
+            ],
         ]);
     }
 
@@ -166,7 +184,8 @@ class CategoriaController extends Controller
      */
     public function actionUnificar()
     {
-        $origenId = $this->request->post('origen_id');
+        // Desde la ficha de una categoría se llega con ?origen=id para dejarla ya elegida.
+        $origenId = $this->request->post('origen_id', $this->request->get('origen'));
         $destinoId = $this->request->post('destino_id');
 
         if ($this->request->isPost) {

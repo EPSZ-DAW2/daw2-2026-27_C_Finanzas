@@ -74,11 +74,34 @@ class PresupuestoController extends Controller
             ]);
         }
 
+        // Tarjetas de resumen: se cuentan todos los presupuestos activos que el usuario puede ver
+        // (sin aplicar los filtros del buscador).
+        $visibles = Presupuesto::find()->with('categoria')->where(['activo' => 1]);
+        if (!$this->esSysadmin()) {
+            $uid = Yii::$app->user->id;
+            $visibles->andWhere(['or',
+                ['usuario_id' => $uid, 'grupo_id' => null],
+                ['grupo_id' => Presupuesto::idsGruposDelUsuario($uid) ?: [0]],
+            ]);
+        }
+        $resumen = ['activos' => 0, 'aviso' => 0, 'superado' => 0];
+        foreach ($visibles->all() as $p) {
+            if (!$p->estaVigente()) {
+                continue;
+            }
+            $resumen['activos']++;
+            $estado = $p->getEstadoConsumo();
+            if (isset($resumen[$estado])) {
+                $resumen[$estado]++;
+            }
+        }
+
         return $this->render('index', [
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
             'listaCategorias' => $this->listaCategorias(),
             'listaGruposVisibles' => $this->listaGrupos(false),
+            'resumen' => $resumen,
         ]);
     }
 

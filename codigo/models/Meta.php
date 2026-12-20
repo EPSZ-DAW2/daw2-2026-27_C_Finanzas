@@ -232,4 +232,153 @@ class Meta extends \yii\db\ActiveRecord
     {
         return $this->hasMany(UsuarioAviso::class, ['meta_id' => 'id']);
     }
+
+    /**
+     * Devuelve el importe que falta por ahorrar para alcanzar el objetivo (nunca negativo).
+     *
+     * @return float
+     */
+    public function getImporteRestante()
+    {
+        return max(0.0, round((float) $this->importe_objetivo - $this->getImporteAhorrado(), 2));
+    }
+
+    /**
+     * Devuelve el porcentaje acotado entre 0 y 100 para pintar barras de progreso.
+     *
+     * @return float
+     */
+    public function getPorcentajeBarra()
+    {
+        return min(100.0, max(0.0, $this->getPorcentajeProgreso()));
+    }
+
+    /**
+     * Devuelve el texto descriptivo del ámbito de la meta (Personal o Grupo).
+     *
+     * @return string
+     */
+    public function getAmbitoNombre()
+    {
+        if ($this->grupo_id === null) {
+            return 'Personal';
+        }
+        return $this->grupo ? 'Grupo: ' . $this->grupo->nombre : 'Grupo #' . (int) $this->grupo_id;
+    }
+
+    /**
+     * Código ISO de divisa asociado a la meta (divisa del grupo o EUR en metas personales).
+     *
+     * @return string
+     */
+    public function getDivisa()
+    {
+        if ($this->grupo_id !== null && $this->grupo && !empty($this->grupo->divisa)) {
+            return (string) $this->grupo->divisa;
+        }
+        return 'EUR';
+    }
+
+    /**
+     * Devuelve la clase CSS de Bootstrap 5 acorde al estado actual de la meta.
+     *
+     * @return string
+     */
+    public function getClaseEstadoBadge()
+    {
+        $mapa = [
+            self::ESTADO_EN_PROGRESO => 'bg-primary',
+            self::ESTADO_COMPLETADA => 'bg-success',
+            self::ESTADO_CANCELADA => 'bg-secondary',
+            self::ESTADO_VENCIDA => 'bg-danger',
+        ];
+        return $mapa[$this->clase_estado_id] ?? 'bg-secondary';
+    }
+
+    /**
+     * Indica si el usuario autenticado puede consultar la meta y su historial.
+     *
+     * @param int $usuarioId Identificador del usuario.
+     * @return bool
+     */
+    public function puedeVer($usuarioId)
+    {
+        $uid = (int) $usuarioId;
+        if ($this->grupo_id === null) {
+            return C4Acceso::permite($this, $uid) && GrupoMiembro::cuentaOperativa($uid);
+        }
+        return C4Acceso::permite($this, $uid, [
+            GrupoMiembro::PERMISO_LECTURA,
+            GrupoMiembro::PERMISO_COLABORADOR,
+            GrupoMiembro::PERMISO_GESTOR,
+        ]);
+    }
+
+    /**
+     * Indica si el usuario autenticado puede registrar aportaciones o retiradas en la meta.
+     *
+     * @param int $usuarioId Identificador del usuario.
+     * @return bool
+     */
+    public function puedeAportar($usuarioId)
+    {
+        $uid = (int) $usuarioId;
+        if ($this->grupo_id === null) {
+            return C4Acceso::permite($this, $uid) && GrupoMiembro::cuentaOperativa($uid);
+        }
+        return C4Acceso::permite($this, $uid, [
+            GrupoMiembro::PERMISO_COLABORADOR,
+            GrupoMiembro::PERMISO_GESTOR,
+        ]);
+    }
+
+    /**
+     * Indica si el usuario autenticado puede editar o eliminar la meta.
+     *
+     * @param int $usuarioId Identificador del usuario.
+     * @return bool
+     */
+    public function puedeGestionar($usuarioId)
+    {
+        $uid = (int) $usuarioId;
+        if ($this->grupo_id === null) {
+            return C4Acceso::permite($this, $uid) && GrupoMiembro::cuentaOperativa($uid);
+        }
+        return C4Acceso::permite($this, $uid, [GrupoMiembro::PERMISO_GESTOR]);
+    }
+
+    /**
+     * Revisa las metas en progreso del ámbito del usuario cuya fecha límite ya ha pasado
+     * y las actualiza a Vencida (V), o a Completada (C) si ya alcanzaron su objetivo.
+     *
+     * @param int $usuarioId Identificador del usuario conectado.
+     * @return int Número de metas actualizadas.
+     */
+    public static function sincronizarVencidas($usuarioId)
+    {
+        $uid = (int) $usuarioId;
+        $hoy = date('Y-m-d');
+        $metas = static::find()
+            ->where(C4Acceso::ambito($uid))
+            ->andWhere(['clase_estado_id' => self::ESTADO_EN_PROGRESO])
+            ->andWhere(['not', ['fecha_limite' => null]])
+            ->andWhere(['<', 'fecha_limite', $hoy])
+            ->all();
+
+        $actualizadas = 0;
+        foreach ($metas as $meta) {
+            $saldo = $meta->getImporteAhorrado();
+            $nuevoEstado = ((float) $meta->importe_objetivo > 0 && $saldo >= (float) $meta->importe_objetivo)
+                ? self::ESTADO_COMPLETADA
+                : self::ESTADO_VENCIDA;
+
+            $filas = static::updateAll(
+                ['clase_estado_id' => $nuevoEstado],
+                ['id' => (int) $meta->id, 'clase_estado_id' => self::ESTADO_EN_PROGRESO]
+            );
+            $actualizadas += (int) $filas;
+        }
+
+        return $actualizadas;
+    }
 }

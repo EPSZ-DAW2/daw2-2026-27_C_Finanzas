@@ -1,43 +1,67 @@
 <?php
 
+use app\models\Categoria;
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
 
 /** @var yii\web\View $this */
 /** @var app\models\CategoriaSearch $model */
-/** @var yii\widgets\ActiveForm $form */
+/** @var array $listaPadres */
+
+$siNo = [1 => 'Sí', 0 => 'No'];
+$etiqueta = ['class' => 'form-label small fw-semibold'];
+$campo = ['options' => ['class' => 'mb-0']];
 ?>
+<div class="categoria-search cf-search-panel card mb-4">
+    <div class="card-body">
 
-<div class="categoria-search">
+        <div class="cf-search-header">
+            <span class="cf-form-section-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg></span>
+            <div>
+                <h2 class="cf-form-section-title">Filtros de búsqueda</h2>
+                <p class="cf-form-section-description">Busca por nombre, tipo, categoría padre o estado.</p>
+            </div>
+        </div>
 
-    <?php $form = ActiveForm::begin([
-        'action' => ['index'],
-        'method' => 'get',
-    ]); ?>
+        <?php $form = ActiveForm::begin([
+            'action' => ['index'],
+            'method' => 'get',
+            'options' => ['class' => 'cf-search-form'],
+        ]); ?>
 
-    <?= $form->field($model, 'id') ?>
+        <div class="row g-3 align-items-start">
+            <div class="col-12 col-md-6 col-xl-3">
+                <?= $form->field($model, 'nombre', $campo)
+                    ->textInput(['placeholder' => 'Buscar por nombre…'])
+                    ->label('Nombre', $etiqueta) ?>
+            </div>
+            <div class="col-12 col-sm-6 col-md-6 col-xl-2">
+                <?= $form->field($model, 'clase_movimiento_id', $campo)
+                    ->dropDownList(Categoria::getClasesMovimiento(), ['prompt' => 'Todos', 'class' => 'form-select'])
+                    ->label('Tipo', $etiqueta) ?>
+            </div>
+            <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+                <?= $form->field($model, 'categoria_id', $campo)
+                    ->dropDownList($listaPadres, ['prompt' => 'Todas', 'class' => 'form-select'])
+                    ->label('Categoría padre', $etiqueta) ?>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <?= $form->field($model, 'activa', $campo)
+                    ->dropDownList($siNo, ['prompt' => 'Todas', 'class' => 'form-select'])
+                    ->label('Activa', $etiqueta) ?>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <?= $form->field($model, 'revisada', $campo)
+                    ->dropDownList($siNo, ['prompt' => 'Todas', 'class' => 'form-select'])
+                    ->label('Revisada', $etiqueta) ?>
+            </div>
+        </div>
 
-    <?= $form->field($model, 'nombre') ?>
+        <div class="cf-search-actions">
+            <?= Html::a('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 9 9"/><path d="M3 5v7h7"/></svg> Limpiar', ['index'], ['class' => 'btn btn-outline-secondary']) ?>
+            <?= Html::submitButton('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg> Filtrar', ['class' => 'btn btn-finanzas']) ?>
+        </div>
 
-    <?= $form->field($model, 'descripcion') ?>
-
-    <?= $form->field($model, 'clase_movimiento_id') ?>
-
-    <?= $form->field($model, 'categoria_id') ?>
-
-    <?php // echo $form->field($model, 'color') ?>
-
-    <?php // echo $form->field($model, 'icono') ?>
-
-    <?php // echo $form->field($model, 'activa') ?>
-
-    <?php // echo $form->field($model, 'revisada') ?>
-
-    <div class="form-group">
-        <?= Html::submitButton('Search', ['class' => 'btn btn-primary']) ?>
-        <?= Html::resetButton('Reset', ['class' => 'btn btn-outline-secondary']) ?>
+        <?php ActiveForm::end(); ?>
     </div>
-
-    <?php ActiveForm::end(); ?>
-
 </div>
