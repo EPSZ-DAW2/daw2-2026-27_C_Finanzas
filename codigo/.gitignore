@@ -34,3 +34,5 @@ tests/_support/_generated
 
 #vagrant folder
 /.vagrant
+# Clave secreta local de las cookies (cada equipo la suya)
+/config/clave-cookies.php
