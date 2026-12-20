@@ -3,7 +3,7 @@ namespace app\controllers;
 use Yii;
 use app\models\Configuracion;
 use app\models\Registro;
-use app\models\{Informe,ResumenFinanciero,C4Acceso};
+use app\models\{Informe,ResumenFinanciero,C4Acceso,Categoria};
 use yii\web\{Controller,NotFoundHttpException,ForbiddenHttpException};
 use yii\filters\{AccessControl,VerbFilter};
 use yii\data\ActiveDataProvider;
@@ -100,20 +100,132 @@ class InformeController extends Controller
         return $this->render('create',['model'=>$m]);
     }
     /**
+     * Calcula la tasa de ahorro a partir de los importes históricos del informe.
+     *
+     * No vuelve a consultar los movimientos: si se modificaron después de generar
+     * el informe, la tasa debe seguir siendo coherente con sus totales guardados.
+     * Sin ingresos positivos no existe un porcentaje de ahorro definido.
+     */
+    private function tasaAhorroGuardada(Informe $m): ?float
+    {
+        $ingresos = (float) $m->total_ingresos;
+        return $ingresos > 0
+            ? round(100 * (float) $m->balance_neto / $ingresos, 2)
+            : null;
+    }
+
+    /**
+     * Devuelve las cinco categorías de mayor gasto según los movimientos actuales
+     * del ámbito y las fechas del informe. Se reutiliza el motor común de C1.
+     *
+     * El informe no almacena el desglose por categoría; debe identificarse como
+     * actual tanto en la vista como en el CSV. Los totales históricos no cambian.
+     * El motor comprueba los permisos del usuario conectado, no del autor del informe.
+     */
+    private function categoriasActuales(Informe $m): array
+    {
+        $filas = array_slice(ResumenFinanciero::gastosPorCategoria(
+            Yii::$app->user->id, $m->grupo_id, $m->fecha_desde, $m->fecha_hasta
+        ), 0, 5);
+
+        if (!$filas) return [];
+
+        $categorias = Categoria::find()
+            ->select(['id', 'nombre'])
+            ->where(['id' => array_column($filas, 'categoria_id')])
+            ->indexBy('id')
+            ->asArray()
+            ->all();
+
+        foreach ($filas as &$fila) {
+            $id = $fila['categoria_id'];
+            $fila['nombre'] = $categorias[$id]['nombre'] ?? ($id > 0 ? 'Categoría #' . $id : 'Sin categoría');
+        }
+        unset($fila);
+        return $filas;
+    }
+
+    /**
+     * Protege los nombres de categorías al abrir el CSV en una hoja de cálculo.
+     * La codificación CSV por sí sola no evita que se interpreten como fórmulas.
+     */
+    private function textoCsvSeguro(string $texto): string
+    {
+        $texto = str_replace(["\r", "\n", "\t"], ' ', $texto);
+        return preg_match('/^[\s\p{Z}\x{FEFF}]*[=+@-]/u', $texto)
+            ? "'" . $texto : $texto;
+    }
+
+    /**
      * Muestra un informe previamente generado y autorizado.
      *
      * @param int|string $id Identificador del informe.
      * @return string Vista de detalle.
      */
-    public function actionView($id){return $this->render('view',['model'=>$this->buscar($id)]);}
+    public function actionView($id)
+    {
+        $m = $this->buscar($id);
+        return $this->render('view', [
+            'model' => $m,
+            'tasaAhorro' => $this->tasaAhorroGuardada($m),
+            'categoriasActuales' => $this->categoriasActuales($m),
+        ]);
+    }
     /**
      * Descarga un informe autorizado como fichero CSV.
      *
-     * Escribe la cabecera y los datos guardados en un flujo temporal, separados por punto y coma.
+     * Escribe el informe en dos columnas (Concepto y Valor), separadas por coma.
      * No recalcula los totales ni genera un nuevo registro de informe.
+     * Incluye la tasa histórica y un desglose actual del periodo, identificado como tal.
      *
      * @param int|string $id Identificador del informe.
      * @return \yii\web\Response Respuesta de descarga del fichero.
      */
-    public function actionExportar($id){$m=$this->buscar($id);$f=fopen('php://temp','w+');fputcsv($f,['Ámbito','Periodo','Desde','Hasta','Ingresos','Gastos','Balance','Divisa'],';','"','');fputcsv($f,[$m->grupo_id === null ? 'Personal' : 'Grupo #'.$m->grupo_id,$m->clasePeriodoNombre,$m->fecha_desde,$m->fecha_hasta,$m->total_ingresos,$m->total_gastos,$m->balance_neto,$m->grupo->divisa ?? 'EUR'],';','"','');rewind($f);$csv=stream_get_contents($f);fclose($f);$this->registrar('Informe exportado: '.$m->id);return Yii::$app->response->sendContentAsFile($csv,'informe-'.$m->id.'.csv',['mimeType'=>'text/csv']);}
+    public function actionExportar($id)
+    {
+        $m = $this->buscar($id);
+        $tasa = $this->tasaAhorroGuardada($m);
+        $categorias = $this->categoriasActuales($m);
+
+        // Formato de dos columnas, con solo las categorías que tienen datos.
+        // La divisa se indica una vez. Los importes utilizan punto decimal sin
+        // separador de miles para un CSV con coma como delimitador.
+        $fmt = Yii::$app->formatter;
+        $filas = [
+            ['Concepto', 'Valor'],
+            ['Ámbito', $m->grupo_id === null ? 'Personal' : 'Grupo #' . $m->grupo_id],
+            ['Periodo', $m->clasePeriodoNombre],
+            ['Desde', $fmt->asDate($m->fecha_desde, 'php:d/m/Y')],
+            ['Hasta', $fmt->asDate($m->fecha_hasta, 'php:d/m/Y')],
+            ['Divisa', $m->grupo->divisa ?? 'EUR'],
+            ['Ingresos', number_format((float) $m->total_ingresos, 2, '.', '')],
+            ['Gastos', number_format((float) $m->total_gastos, 2, '.', '')],
+            ['Balance neto', number_format((float) $m->balance_neto, 2, '.', '')],
+            ['Tasa de ahorro histórica', $tasa === null ? 'No disponible' : number_format($tasa, 2, '.', '') . '%'],
+        ];
+
+        foreach ($categorias as $categoria) {
+            $filas[] = [
+                $this->textoCsvSeguro('Categoría actual: ' . $categoria['nombre']),
+                number_format((float) $categoria['total'], 2, '.', ''),
+            ];
+        }
+        if (!$categorias) {
+            $filas[] = ['Categorías actuales', 'Sin gastos por categoría'];
+        }
+        $filas[] = ['Nota del desglose', 'Categorías según los movimientos actuales del periodo; pueden diferir de los totales guardados.'];
+
+        $f = fopen('php://temp', 'w+');
+        // BOM de UTF-8 para conservar tildes y eñes al abrir desde Excel.
+        fwrite($f, "\xEF\xBB\xBF");
+        foreach ($filas as $fila) {
+            fputcsv($f, $fila, ',', '"', '', "\r\n");
+        }
+        rewind($f);
+        $csv = stream_get_contents($f);
+        fclose($f);
+
+        $this->registrar('Informe exportado: ' . $m->id);
+        return Yii::$app->response->sendContentAsFile($csv, 'informe-' . $m->id . '.csv', ['mimeType' => 'text/csv']);
+    }
 }
