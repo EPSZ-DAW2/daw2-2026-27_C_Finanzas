@@ -58,7 +58,9 @@ $ambito = $model->grupo_id === null ? 'Personal' : ($model->grupo->nombre ?? 'Gr
     </div>
 
     <?php $form = ActiveForm::begin(); ?>
-    <?= $form->errorSummary($model, ['class' => 'alert alert-danger']) ?>
+    <?php if ($model->hasErrors()): ?>
+        <?= $form->errorSummary($model, ['class' => 'error-summary alert alert-danger', 'role' => 'alert']) ?>
+    <?php endif; ?>
 
     <?php if (!$pago): ?>
         <section class="card border-0 shadow-sm mb-3">
