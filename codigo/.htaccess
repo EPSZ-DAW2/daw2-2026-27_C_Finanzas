@@ -1,0 +1,7 @@
+# Desde el navegador solo se puede entrar en codigo/web.
+# config, models, controllers, views, yii, vendor... responden 404.
+# (codigo/web tiene su propio .htaccess y no hereda esta regla)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?!web/) - [R=404,L]
+</IfModule>
