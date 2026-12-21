@@ -1,0 +1,2018 @@
+
+/* ==========================================================
+   CONTROL DE FINANZAS
+   Sistema visual común
+   Complementa site.css.
+   No modifica comportamiento, funcionalidades ni permisos.
+   ========================================================== */
+
+
+/* ==========================================================
+   1. VARIABLES CORPORATIVAS
+   ========================================================== */
+
+:root {
+    --cf-ui-brand: #1f6f5c;
+    --cf-ui-brand-hover: #175747;
+    --cf-ui-sidebar: #064e3b;
+    --cf-ui-bg: #f6f8fa;
+    --cf-ui-surface: #fff;
+    --cf-ui-text: #172b25;
+    --cf-ui-muted: #52635d;
+    --cf-ui-border: #dde5e1;
+    --cf-ui-income: #18734c;
+    --cf-ui-expense: #b42318;
+    --cf-ui-warning: #946200;
+    --cf-ui-radius: 8px;
+    --cf-ui-shadow: 0 2px 6px rgba(23, 43, 37, .05);
+    --cf-ui-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    --cf-ui-header-height: 72px;
+    --cf-ui-sidebar-width: 254px;
+    --cf-ui-hover: #edf4f1;
+    --cf-ui-avatar-bg: #e2efe9;
+    --cf-ui-avatar-text: #064e3b;
+}
+
+
+/* ==========================================================
+   2. MODO OSCURO
+   ========================================================== */
+
+[data-bs-theme="dark"] {
+    --cf-ui-brand: #1f6f5c;
+    --cf-ui-brand-hover: #175747;
+    --cf-ui-sidebar: #103c32;
+    --cf-ui-bg: #131d1a;
+    --cf-ui-surface: #1c2925;
+    --cf-ui-text: #e5eee9;
+    --cf-ui-muted: #aabdb4;
+    --cf-ui-border: #35473f;
+    --cf-ui-income: #75d6a5;
+    --cf-ui-expense: #ff9a94;
+    --cf-ui-warning: #f1c675;
+    --cf-ui-shadow: 0 2px 6px rgba(0, 0, 0, .12);
+
+    --cf-ui-hover: #293d35;
+    --cf-ui-avatar-bg: #294b3e;
+    --cf-ui-avatar-text: #c7e4d9;
+}
+
+
+/* ==========================================================
+   3. ESTILOS GENERALES
+   ========================================================== */
+
+body {
+    font-family: var(--cf-ui-font);
+    background-color: var(--cf-ui-bg);
+    color: var(--cf-ui-text);
+}
+
+
+/* ==========================================================
+   4. TARJETAS Y COMPONENTES COMPARTIDOS
+   ========================================================== */
+
+#main .card {
+    --bs-card-border-radius: var(--cf-ui-radius);
+    --bs-card-border-color: var(--cf-ui-border);
+    --bs-card-bg: var(--cf-ui-surface);
+}
+
+#main .card.shadow-sm {
+    box-shadow: var(--cf-ui-shadow) !important;
+}
+
+#main .btn {
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+#main .btn-finanzas,
+#main .btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--cf-ui-brand);
+    --bs-btn-border-color: var(--cf-ui-brand);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--cf-ui-brand-hover);
+    --bs-btn-hover-border-color: var(--cf-ui-brand-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--cf-ui-brand-hover);
+    --bs-btn-active-border-color: var(--cf-ui-brand-hover);
+    --bs-btn-focus-shadow-rgb: 31, 111, 92;
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--cf-ui-brand);
+    --bs-btn-disabled-border-color: var(--cf-ui-brand);
+}
+
+#main .btn-outline-primary {
+    --bs-btn-color: var(--cf-ui-income);
+    --bs-btn-border-color: var(--cf-ui-income);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--cf-ui-brand);
+    --bs-btn-hover-border-color: var(--cf-ui-brand);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--cf-ui-brand-hover);
+    --bs-btn-active-border-color: var(--cf-ui-brand-hover);
+    --bs-btn-focus-shadow-rgb: 31, 111, 92;
+}
+
+
+/* ==========================================================
+   5. FORMULARIOS Y VALIDACIONES
+   ========================================================== */
+
+#main .form-control,
+#main .form-select,
+#main .input-group-text {
+    border-radius: 6px;
+    border-color: var(--cf-ui-border);
+}
+
+/* Conservar las señales de validación existentes. */
+
+#main .form-control.is-invalid,
+#main .form-select.is-invalid,
+#main .has-error .form-control,
+#main .has-error .form-select {
+    border-color: var(--bs-form-invalid-border-color, #dc3545);
+}
+
+#main .form-control.is-valid,
+#main .form-select.is-valid,
+#main .has-success .form-control,
+#main .has-success .form-select {
+    border-color: var(--bs-form-valid-border-color, #198754);
+}
+
+#main .form-control:focus:not(.is-invalid):not(.is-valid),
+#main .form-select:focus:not(.is-invalid):not(.is-valid) {
+    box-shadow: 0 0 0 .2rem rgba(31, 111, 92, .18);
+}
+
+
+/* ==========================================================
+   6. TABLAS Y ELEMENTOS FINANCIEROS
+   ========================================================== */
+
+#main .table {
+    --bs-table-border-color: var(--cf-ui-border);
+    vertical-align: middle;
+}
+
+#main .table > thead > tr > th {
+    font-weight: 600;
+    font-size: .875rem;
+}
+
+#main .importe-ingreso {
+    color: var(--cf-ui-income);
+}
+
+#main .importe-gasto {
+    color: var(--cf-ui-expense);
+}
+
+#main .breadcrumb {
+    font-size: .875rem;
+}
+
+#main .breadcrumb a {
+    color: var(--cf-ui-income);
+    text-decoration: none;
+}
+
+#main .breadcrumb a:hover {
+    text-decoration: underline;
+}
+
+#main .progress {
+    border-radius: 5px;
+}
+
+
+/* ==========================================================
+   7. CABECERA GENERAL
+   ========================================================== */
+
+.cf-topbar {
+    background-color: var(--cf-ui-surface);
+    border-bottom: 1px solid var(--cf-ui-border);
+    z-index: 1020;
+}
+
+.cf-topnav {
+    min-height: var(--cf-ui-header-height);
+    padding: .65rem 1.5rem;
+    background-color: var(--cf-ui-surface);
+    box-shadow: none;
+}
+
+.cf-topnav-inner {
+    gap: 1rem;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.cf-topnav .navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    color: var(--cf-ui-text);
+    margin-right: 1.5rem;
+    padding: 0;
+    text-decoration: none;
+}
+
+.cf-topnav .navbar-brand:hover,
+.cf-topnav .navbar-brand:focus {
+    color: var(--cf-ui-text);
+}
+
+
+/* ==========================================================
+   8. IDENTIDAD CORPORATIVA
+   ========================================================== */
+
+.cf-brand-mark {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background-color: var(--cf-ui-brand);
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.cf-brand-copy {
+    display: block;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -.025em;
+}
+
+.cf-brand-copy small {
+    display: block;
+    margin-top: 2px;
+    font-size: .65rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--cf-ui-muted);
+}
+
+
+/* ==========================================================
+   9. CABECERA PÚBLICA
+   ========================================================== */
+
+.cf-topbar-public .cf-topnav-inner {
+    max-width: 1320px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.cf-public-nav {
+    align-items: center;
+    gap: .4rem;
+}
+
+.cf-topnav .cf-public-nav .nav-link {
+    position: relative;
+    padding: .6rem .9rem;
+    border-radius: 6px;
+    color: var(--cf-ui-muted);
+    font-size: .9rem;
+    font-weight: 500;
+    transition: background-color .15s ease,
+                color .15s ease;
+}
+
+.cf-topnav .cf-public-nav .nav-link:hover {
+    color: var(--cf-ui-income);
+    background-color: var(--cf-ui-hover);
+}
+
+.cf-topnav .cf-public-nav .nav-link.active {
+    color: var(--cf-ui-income);
+    font-weight: 600;
+    background-color: var(--cf-ui-hover);
+}
+
+.cf-public-actions {
+    flex-shrink: 0;
+}
+
+.cf-topnav .cf-login-btn {
+    --bs-btn-color: var(--cf-ui-income);
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--cf-ui-income);
+    --bs-btn-hover-bg: var(--cf-ui-hover);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: var(--cf-ui-income);
+    --bs-btn-active-bg: var(--cf-ui-hover);
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-focus-shadow-rgb: 31, 111, 92;
+
+    padding: .6rem .95rem;
+    font-size: .875rem;
+    font-weight: 600;
+    border-radius: 7px;
+    white-space: nowrap;
+}
+
+.cf-topnav .cf-register-btn {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--cf-ui-brand);
+    --bs-btn-border-color: var(--cf-ui-brand);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--cf-ui-brand-hover);
+    --bs-btn-hover-border-color: var(--cf-ui-brand-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--cf-ui-brand-hover);
+    --bs-btn-active-border-color: var(--cf-ui-brand-hover);
+    --bs-btn-focus-shadow-rgb: 31, 111, 92;
+
+    padding: .6rem 1.15rem;
+    font-size: .875rem;
+    font-weight: 600;
+    border-radius: 7px;
+    white-space: nowrap;
+}
+
+
+/* ==========================================================
+   10. ACCIONES DE LA CABECERA
+   ========================================================== */
+
+.cf-header-actions {
+    flex-shrink: 0;
+}
+
+.cf-topnav .cf-header-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--cf-ui-muted);
+    background-color: transparent;
+    text-decoration: none;
+    transition: background-color .15s ease,
+                color .15s ease;
+}
+
+.cf-topnav .cf-header-icon:hover {
+    color: var(--cf-ui-income);
+    background-color: var(--cf-ui-hover);
+}
+
+.cf-topnav .cf-header-icon:focus-visible,
+.cf-topnav .cf-login-btn:focus-visible,
+.cf-topnav .cf-register-btn:focus-visible {
+    outline: 2px solid var(--cf-ui-income);
+    outline-offset: 3px;
+}
+
+.cf-header-separator {
+    display: block;
+    width: 1px;
+    height: 30px;
+    margin: 0 .4rem;
+    background-color: var(--cf-ui-border);
+}
+
+
+/* ==========================================================
+   11. SELECTOR DE MODO CLARO Y OSCURO
+   ========================================================== */
+
+/*
+ * color-mode.js continúa funcionando sin modificaciones.
+ * Se oculta visualmente el emoji y se representa el icono
+ * mediante SVG en CSS.
+ */
+
+.cf-topnav #theme-toggle.cf-theme-toggle {
+    font-size: 0;
+}
+
+.cf-theme-toggle::before {
+    content: "";
+    display: block;
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
+    background-color: currentColor;
+
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z'/%3E%3C/svg%3E") center / contain no-repeat;
+
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+[data-bs-theme="dark"] .cf-theme-toggle::before {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42'/%3E%3C/svg%3E") center / contain no-repeat;
+
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+
+/* ==========================================================
+   12. PERFIL DEL USUARIO
+   ========================================================== */
+
+.cf-account-nav {
+    margin: 0;
+}
+
+.cf-topnav .cf-user-toggle {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .3rem .5rem;
+    border-radius: 8px;
+    color: var(--cf-ui-text);
+    font-size: .875rem;
+    font-weight: 500;
+}
+
+.cf-topnav .cf-user-toggle:hover,
+.cf-topnav .cf-user-toggle.show {
+    color: var(--cf-ui-text);
+    background-color: var(--cf-ui-hover);
+}
+
+.cf-user-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: var(--cf-ui-avatar-bg);
+    color: var(--cf-ui-avatar-text);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .025em;
+    flex-shrink: 0;
+}
+
+.cf-user-name {
+    display: block;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cf-account-nav .dropdown-menu {
+    min-width: 210px;
+    padding: .4rem;
+    background-color: var(--cf-ui-surface);
+    border: 1px solid var(--cf-ui-border);
+    border-radius: 9px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .09);
+}
+
+.cf-account-nav .dropdown-item {
+    padding: .6rem .75rem;
+    border-radius: 5px;
+    color: var(--cf-ui-text);
+    font-size: .85rem;
+}
+
+.cf-account-nav .dropdown-item:hover,
+.cf-account-nav .dropdown-item:focus {
+    color: var(--cf-ui-text);
+    background-color: var(--cf-ui-hover);
+}
+
+.cf-account-nav .dropdown-item.logout {
+    color: var(--cf-ui-expense);
+}
+
+.cf-account-nav .dropdown-divider {
+    border-color: var(--cf-ui-border);
+}
+
+
+/* ==========================================================
+   13. ESTRUCTURA DEL ÁREA PRIVADA
+   ========================================================== */
+
+.cf-shell {
+    display: flex;
+    min-width: 0;
+}
+
+.cf-workspace {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.cf-private #main > .container {
+    width: 100%;
+    max-width: 1600px;
+    padding: 1.75rem clamp(1rem, 2.4vw, 2.5rem);
+}
+
+
+/* ==========================================================
+   14. MENÚ LATERAL
+   ========================================================== */
+
+.cf-sidebar {
+    --bs-offcanvas-width: var(--cf-ui-sidebar-width);
+
+    background-color: var(--cf-ui-sidebar) !important;
+    color: #e7f3ed;
+}
+
+.cf-sidebar .cf-sidebar-nav {
+    display: block;
+    padding: 1.15rem .8rem;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .25) transparent;
+}
+
+/* Barra de desplazamiento discreta. */
+
+.cf-sidebar-nav::-webkit-scrollbar {
+    width: 5px;
+}
+
+.cf-sidebar-nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.cf-sidebar-nav::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, .22);
+    border-radius: 10px;
+}
+
+.cf-sidebar-nav::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, .4);
+}
+
+
+/* ==========================================================
+   15. SECCIONES DEL MENÚ LATERAL
+   ========================================================== */
+
+.cf-nav-section + .cf-nav-section {
+    margin-top: 1rem;
+}
+
+.cf-nav-title {
+    padding: 0 .7rem .4rem;
+    color: #b6d6c9;
+    font-size: .64rem;
+    font-weight: 700;
+    letter-spacing: .075em;
+    text-transform: uppercase;
+}
+
+.cf-nav-link {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    min-height: 36px;
+    padding: .48rem .7rem;
+    margin: 2px 0;
+    border-radius: 6px;
+    color: #e7f3ed;
+    text-decoration: none;
+    font-size: .84rem;
+    font-weight: 400;
+    line-height: 1.4;
+
+    transition: background-color .15s ease,
+                color .15s ease;
+}
+
+.cf-nav-link svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: #b6d6c9;
+}
+
+.cf-nav-link:hover,
+.cf-nav-link:focus-visible {
+    background-color: rgba(255, 255, 255, .09);
+    color: #fff;
+}
+
+.cf-nav-link.active {
+    background-color: #1f6f5c;
+    color: #fff;
+    font-weight: 600;
+}
+
+.cf-nav-link.active svg {
+    color: #fff;
+}
+
+.cf-nav-link:focus-visible {
+    outline: 2px solid #b6d6c9;
+    outline-offset: -2px;
+}
+
+
+/* ==========================================================
+   16. ADAPTACIÓN A ESCRITORIO
+   ========================================================== */
+
+@media (min-width: 992px) {
+
+    .cf-sidebar {
+        width: var(--cf-ui-sidebar-width);
+        flex: 0 0 var(--cf-ui-sidebar-width);
+        align-self: stretch;
+    }
+
+    .cf-sidebar .cf-sidebar-nav {
+        position: sticky;
+        top: calc(var(--cf-ui-header-height) + 1px);
+
+        max-height: calc(
+            100vh - var(--cf-ui-header-height) - 1px
+        );
+
+        max-height: calc(
+            100dvh - var(--cf-ui-header-height) - 1px
+        );
+    }
+
+    .cf-topnav .navbar-collapse {
+        min-width: 0;
+    }
+
+    .cf-topbar-public .cf-public-nav {
+        justify-content: center;
+    }
+
+}
+
+
+/* ==========================================================
+   17. ADAPTACIÓN A TABLET Y MÓVIL
+   ========================================================== */
+
+@media (max-width: 991.98px) {
+
+    .cf-topnav {
+        padding: .65rem 1rem;
+    }
+
+    .cf-topnav .navbar-brand {
+        margin-right: 0;
+    }
+
+    .cf-topnav .navbar-collapse {
+        padding-top: .8rem;
+    }
+
+    .cf-public-nav {
+        align-items: stretch;
+        gap: .2rem;
+        margin-bottom: .75rem;
+    }
+
+    .cf-topnav .cf-public-nav .nav-link {
+        padding: .7rem .85rem;
+    }
+
+    .cf-header-actions {
+        padding: .65rem 0;
+    }
+
+    .cf-public-actions {
+        flex-shrink: 1;
+    }
+
+    .cf-sidebar .cf-sidebar-nav {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .cf-sidebar .offcanvas-header {
+        border-bottom: 1px solid rgba(255, 255, 255, .12);
+    }
+
+    .cf-mobile-menu {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        margin-bottom: .5rem;
+    }
+
+    .cf-account-nav .dropdown-menu {
+        box-shadow: none;
+    }
+
+}
+
+
+/* ==========================================================
+   18. PANTALLAS PEQUEÑAS
+   ========================================================== */
+
+@media (max-width: 575.98px) {
+
+    .cf-topnav {
+        min-height: 62px;
+        padding: .6rem .75rem;
+    }
+
+    .cf-topnav-inner {
+        gap: .5rem;
+    }
+
+    .cf-topnav .navbar-brand {
+        gap: .5rem;
+    }
+
+    .cf-brand-copy {
+        font-size: .85rem;
+    }
+
+    .cf-brand-copy small {
+        font-size: .58rem;
+    }
+
+    .cf-brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+    }
+
+    .cf-brand-mark svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .cf-private #main > .container {
+        padding: 1rem .75rem;
+    }
+
+    .cf-header-actions {
+        width: 100%;
+    }
+
+    .cf-topnav .cf-login-btn,
+    .cf-topnav .cf-register-btn {
+        padding: .55rem .75rem;
+        font-size: .8rem;
+    }
+
+    .cf-user-name {
+        max-width: 110px;
+    }
+
+    .cf-header-separator {
+        margin: 0 .15rem;
+    }
+
+}
+
+
+/* ==========================================================
+   19. ACCESIBILIDAD
+   ========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .cf-nav-link,
+    .cf-topnav .cf-header-icon,
+    .cf-topnav .cf-public-nav .nav-link {
+        transition: none;
+    }
+
+}
+/* Portada:*/
+.cf-home { padding-bottom: 2rem; }
+.cf-home .cf-home-hero { padding: clamp(1.5rem,4vw,4rem) 0; }
+.cf-home .cf-home-kicker { color: var(--cf-ui-income); font-size: .78rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.cf-home .cf-home-title { font-size: clamp(2.4rem,4.4vw,4.2rem); font-weight: 750; line-height: 1.08; letter-spacing: -.045em; margin-bottom: 1.25rem; overflow-wrap: anywhere; }
+.cf-home .cf-home-title span { color: var(--cf-ui-income); }
+.cf-home .cf-home-lead { color: var(--cf-ui-muted); font-size: 1.12rem; line-height: 1.7; max-width: 34rem; margin-bottom: 1.75rem; }
+.cf-home .cf-home-preview { background: var(--cf-ui-surface); border: 1px solid var(--cf-ui-border); border-radius: 16px; padding: clamp(1rem,2vw,1.75rem); box-shadow: var(--cf-ui-shadow); }
+.cf-home .cf-home-balance { background: #064e3b; color: white; padding: 1.2rem; border-radius: 10px; }
+.cf-home .cf-home-balance strong { display:block; font-size: 2rem; font-weight: 700; }
+.cf-home .cf-home-stat { border: 1px solid var(--cf-ui-border); border-radius: 8px; padding: .8rem; }
+.cf-home .cf-home-stat small { display:block; color: var(--cf-ui-muted); }
+.cf-home .cf-home-stat strong { display:block; }
+.cf-home .cf-home-strip { display:flex; flex-wrap:wrap; justify-content:space-around; gap:1rem; padding:1.2rem; border-block:1px solid var(--cf-ui-border); }
+.cf-home .cf-home-strip span { display:flex; align-items:center; gap:.6rem; font-weight:600; font-size:.9rem; }
+.cf-home .cf-home-strip svg { color:var(--cf-ui-income); }
+.cf-home .cf-home-card { border:1px solid var(--cf-ui-border); background:var(--cf-ui-surface); border-radius:12px; box-shadow:none; }
+.cf-home .cf-home-simulator { background:var(--cf-ui-surface); border:1px solid var(--cf-ui-border); }
+.cf-home .cf-home-rule { display:flex; overflow:hidden; border-radius:7px; color:white; text-align:center; font-weight:600; font-size:.85rem; }
+.cf-home .cf-home-rule span { padding:.65rem .15rem; }
+.cf-home .cf-home-rule span:nth-child(1) { width:50%; background:#064e3b; }
+.cf-home .cf-home-rule span:nth-child(2) { width:30%; background:#1f6f5c; }
+.cf-home .cf-home-rule span:nth-child(3) { width:20%; background:#b6d6c9; color:#172b25; }
+.cf-home .cf-home-cta { background:#064e3b; color:white; }
+.cf-home .cf-home-cta h2 { color:white; }
+.cf-home .cf-home-cta p { color:#d5e8df; }
+@media(max-width:575.98px) { .cf-home .cf-home-strip { justify-content:flex-start; } .cf-home .cf-home-balance strong { font-size:1.6rem; } }
+
+
+
+/* Panel financiero: añadir al final de finanzas-ui.css. */
+.cf-panel-chart-box {
+    position: relative;
+    height: 290px;
+}
+.cf-panel-doughnut-box {
+    position: relative;
+    height: 220px;
+}
+.cf-budget-track {
+    position: relative;
+    height: 12px;
+    overflow: visible;
+}
+.cf-budget-track .progress-bar {
+    border-radius: var(--bs-progress-border-radius);
+}
+.cf-budget-marker {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    background-color: var(--bs-body-color);
+    opacity: .55;
+    pointer-events: none;
+}
+.cf-cat-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+.cf-panel-empty-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(31, 111, 92, .12);
+    color: var(--cf-primario);
+}
+[data-bs-theme="dark"] .cf-panel-empty-icon {
+    background-color: rgba(167, 228, 206, .14);
+    color: #A7E4CE;
+}
+ .cf-panel { min-width: 0; }
+.cf-panel .cf-panel-header h1 { font-size: clamp(1.45rem, 2vw, 1.9rem); letter-spacing: -.025em; }
+.cf-panel .cf-panel-filters, .cf-panel .cf-panel-card, .cf-panel .cf-panel-kpi { border: 1px solid var(--cf-ui-border); background: var(--cf-ui-surface); box-shadow: var(--cf-ui-shadow); }
+
+
+/* 20. Acabado visual del panel financiero */
+#main .cf-panel .cf-panel-kpi .card-body {
+    position: relative;
+    padding: 1.15rem;
+    padding-top: 3.35rem;
+    min-width: 0;
+}
+#main .cf-panel .cf-panel-kpi-icon {
+    position: absolute;
+    top: .85rem;
+    right: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: rgba(31,111,92,.12);
+    color: var(--cf-ui-income);
+}
+#main .cf-panel .cf-panel-kpi-gasto .cf-panel-kpi-icon {
+    background: rgba(180,35,24,.10);
+    color: var(--cf-ui-expense);
+}
+#main .cf-panel .cf-panel-kpi .fs-4 {
+    font-size: clamp(1.15rem, 1.65vw, 1.55rem) !important;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    letter-spacing: -.025em;
+}
+#main .cf-panel .cf-panel-kpi-saldo {
+    background: #064e3b;
+    border-color: #064e3b;
+    color: #fff;
+}
+#main .cf-panel .cf-panel-kpi-saldo .text-body-secondary { color: #d5e8df !important; }
+#main .cf-panel .cf-panel-kpi-saldo .importe-ingreso { color: #fff; }
+#main .cf-panel .cf-panel-kpi-saldo .importe-gasto { color: #ffb4ad; }
+#main .cf-panel .cf-panel-kpi-saldo .cf-panel-kpi-icon { background: rgba(255,255,255,.13); color: #fff; }
+#main .cf-panel .cf-panel-chart-box { height: 270px; }
+#main .cf-panel .cf-panel-doughnut-box { height: 210px; }
+.cf-panel-doughnut-total {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+}
+.cf-panel-doughnut-total span { font-size: .75rem; color: var(--cf-ui-muted); }
+.cf-panel-doughnut-total strong { font-size: clamp(.85rem, 1.2vw, 1.1rem); color: var(--cf-ui-text); max-width: 120px; overflow-wrap: anywhere; }
+#main .cf-panel .cf-panel-budgets .badge { padding: .45em .65em; font-weight: 600; }
+#main .cf-panel .cf-panel-budgets .text-bg-success { background: rgba(24,115,76,.12) !important; color: var(--cf-ui-income) !important; }
+#main .cf-panel .cf-panel-budgets .text-bg-warning { background: rgba(190,130,15,.15) !important; color: var(--cf-ui-warning) !important; }
+#main .cf-panel .cf-panel-budgets .text-bg-danger { background: rgba(180,35,24,.12) !important; color: var(--cf-ui-expense) !important; }
+#main .cf-panel .cf-budget-track { height: 9px; }
+#main .cf-panel .cf-budget-track .bg-success { background: var(--cf-ui-income) !important; }
+#main .cf-panel .cf-budget-track .bg-warning { background: #c58b20 !important; }
+#main .cf-panel .cf-budget-track .bg-danger { background: var(--cf-ui-expense) !important; }
+#main .cf-panel .cf-panel-empty { border: 1px solid var(--cf-ui-border) !important; }
+@media (max-width: 575.98px) {
+    #main .cf-panel .cf-panel-chart-box { height: 230px; }
+    #main .cf-panel .cf-panel-charts .card-body { padding: 1rem !important; }
+}
+
+/* 21. Cuentas: componentes visuales, sin cambios funcionales */
+#main :is(.cuenta-index,.cuenta-view,.cuenta-create,.cuenta-update) h1 { font-size:clamp(1.5rem,2vw,1.9rem); letter-spacing:-.025em; overflow-wrap:anywhere; }
+#main .cf-account-kpi { border:1px solid var(--cf-ui-border)!important; }
+#main .cf-account-kpi .card-body { padding:1.35rem; }
+#main .cf-account-kpi .fs-4 { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+#main :is(.cuenta-index,.cuenta-view) .row > div:first-child > .cf-account-kpi { background:#064e3b; color:white; border-color:#064e3b!important; }
+#main :is(.cuenta-index,.cuenta-view) .row > div:first-child > .cf-account-kpi .text-body-secondary { color:#d5e8df!important; }
+#main :is(.cuenta-index,.cuenta-view) .row > div:first-child > .cf-account-kpi .importe-ingreso { color:white; }
+#main :is(.cuenta-index,.cuenta-view) .row > div:first-child > .cf-account-kpi .importe-gasto { color:#ffb4ad; }
+#main .cf-account-filters { padding:1.25rem; box-shadow:var(--cf-ui-shadow); }
+#main .cf-account-filters form { align-items:start!important; }
+#main .cf-account-filters form > div:last-child { padding-top:1.65rem; }
+#main .cf-account-table, #main .cf-account-detail { background:var(--cf-ui-surface); border:1px solid var(--cf-ui-border); border-radius:var(--cf-ui-radius); padding:1.25rem; box-shadow:var(--cf-ui-shadow); }
+#main .cf-account-table .table { margin-bottom:.5rem; --bs-table-bg:var(--cf-ui-surface); }
+#main .cf-account-table thead th { background:var(--cf-ui-hover); white-space:nowrap; }
+#main .cf-account-table :is(th,td) { padding:.85rem .75rem; }
+#main .cf-account-table a:not(.btn), #main .cf-account-detail a { color:var(--cf-ui-income); }
+#main .cf-account-table .summary { color:var(--cf-ui-muted); font-size:.85rem; margin-bottom:1rem; }
+#main .cf-account-detail .table { --bs-table-bg:var(--cf-ui-surface); --bs-table-striped-bg:var(--cf-ui-surface); margin-bottom:0; }
+#main .cf-account-detail th { width:38%; color:var(--cf-ui-muted); font-weight:500; }
+#main .cf-account-detail :is(th,td) { padding:.75rem; border-inline:0; overflow-wrap:anywhere; }
+#main .cf-account-audit { height:100%; }
+#main .cf-account-audit .table { --bs-table-bg:var(--cf-ui-surface); }
+#main .cf-account-editor { max-width:1100px; }
+#main .cf-form-section + .cf-form-section { border-top:1px solid var(--cf-ui-border); padding-top:1.4rem; margin-top:.5rem; }
+#main .cuenta-form .form-label { font-weight:600; font-size:.9rem; }
+#main .cuenta-form :is(.form-control,.form-select) { min-height:42px; }
+#main .cuenta-form input[readonly] { background:var(--cf-ui-hover); }
+#main .cuenta-form .form-check-input:checked { background-color:var(--cf-ui-brand); border-color:var(--cf-ui-brand); }
+#main .cf-form-actions { border-top:1px solid var(--cf-ui-border); padding-top:1.25rem; justify-content:flex-end; }
+#main .cf-form-actions .btn { min-width:110px; }
+@media(max-width:575.98px) { #main .cf-account-editor .card-body, #main .cf-account-table, #main .cf-account-detail { padding:1rem!important; } #main .cf-form-actions .btn { flex:1; } #main .cf-account-filters form > div:last-child { padding-top:0; } }
+
+
+
+/* ==========================================================
+   22. SISTEMA VISUAL DE FORMULARIOS
+   Componentes reutilizables para crear y editar registros.
+   Sin cambios funcionales.
+   ========================================================== */
+
+#main .cf-entity-form {
+    min-width: 0;
+}
+
+/* Secciones del formulario */
+
+#main .cf-entity-form .cf-form-section {
+    padding-bottom: 1.25rem;
+}
+
+/* Cabecera de cada sección */
+
+.cf-form-section-header {
+    display: flex;
+    align-items: flex-start;
+    gap: .9rem;
+    margin-bottom: 1.4rem;
+}
+
+.cf-form-section-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background-color: var(--cf-ui-avatar-bg);
+    color: var(--cf-ui-income);
+}
+
+.cf-form-section-title {
+    margin: 0 0 .25rem;
+    font-size: 1.05rem;
+    font-weight: 650;
+    color: var(--cf-ui-text);
+}
+
+.cf-form-section-description {
+    margin: 0;
+    font-size: .85rem;
+    line-height: 1.5;
+    color: var(--cf-ui-muted);
+}
+
+/* Presentación de los campos */
+
+#main .cf-entity-form .form-label {
+    color: var(--cf-ui-text);
+    margin-bottom: .5rem;
+}
+
+#main .cf-entity-form .form-control,
+#main .cf-entity-form .form-select {
+    background-color: var(--cf-ui-surface);
+    color: var(--cf-ui-text);
+}
+
+#main .cf-entity-form textarea.form-control {
+    min-height: 100px;
+    resize: vertical;
+}
+
+#main .cf-entity-form .form-text {
+    font-size: .8rem;
+    line-height: 1.5;
+    color: var(--cf-ui-muted);
+}
+
+/* Estado del registro */
+
+.cf-form-state {
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--cf-ui-border);
+    border-radius: var(--cf-ui-radius);
+    background-color: var(--cf-ui-bg);
+}
+
+.cf-form-state .mb-3 {
+    margin-bottom: 0 !important;
+}
+
+/* Información de auditoría */
+
+.cf-form-note {
+    display: flex;
+    align-items: flex-start;
+    gap: .65rem;
+    padding: .9rem 1rem;
+    margin-top: 1rem;
+    border-radius: var(--cf-ui-radius);
+    background-color: var(--cf-ui-hover);
+    color: var(--cf-ui-muted);
+    font-size: .8rem;
+    line-height: 1.6;
+}
+
+.cf-form-note svg {
+    flex-shrink: 0;
+    color: var(--cf-ui-income);
+}
+
+/* Acciones inferiores */
+
+#main .cf-entity-form .cf-form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+#main .cf-entity-form .cf-form-actions .btn {
+    padding: .65rem 1.25rem;
+}
+
+/* Adaptación a dispositivos móviles */
+
+@media (max-width: 575.98px) {
+
+    #main .cf-entity-form .cf-form-section {
+        padding-bottom: 1rem;
+    }
+
+    .cf-form-section-header {
+        gap: .65rem;
+        margin-bottom: 1rem;
+    }
+
+    .cf-form-section-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+    }
+
+    .cf-form-section-icon svg {
+        width: 19px;
+        height: 19px;
+    }
+
+    #main .cf-entity-form .cf-form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    #main .cf-entity-form .cf-form-actions .btn {
+        width: 100%;
+    }
+}
+/* 23. Ajuste de proporciones del editor */
+
+#main .cf-account-editor {
+    max-width: 1100px;
+    margin-inline: auto;
+}
+
+#main .cf-entity-form .cf-form-section {
+    padding-bottom: .75rem;
+}
+
+#main .cf-entity-form .cf-form-section-header {
+    margin-bottom: 1rem;
+}
+
+#main .cf-entity-form .cf-form-section
++ .cf-form-section {
+    padding-top: 1.15rem;
+    margin-top: .25rem;
+}
+
+
+/* ==========================================================
+   24. SISTEMA VISUAL DE FILTROS DE BÚSQUEDA
+   Reutilizable en los diferentes módulos de la aplicación.
+   Sin cambios funcionales.
+   ========================================================== */
+
+#main .cf-search-panel {
+    background-color: var(--cf-ui-surface);
+    border: 1px solid var(--cf-ui-border);
+    border-radius: var(--cf-ui-radius);
+    box-shadow: var(--cf-ui-shadow);
+}
+
+#main .cf-search-panel > .card-body {
+    padding: 1.25rem 1.5rem;
+}
+
+/* Cabecera */
+
+.cf-search-header {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding-bottom: 1rem;
+    margin-bottom: 1.15rem;
+    border-bottom: 1px solid var(--cf-ui-border);
+}
+
+/* Campos */
+
+#main .cf-search-form .form-label {
+    color: var(--cf-ui-text);
+    font-size: .85rem;
+    font-weight: 600;
+    margin-bottom: .45rem;
+}
+
+#main .cf-search-form .form-control,
+#main .cf-search-form .form-select {
+    min-height: 42px;
+    background-color: var(--cf-ui-surface);
+    color: var(--cf-ui-text);
+}
+
+#main .cf-search-form .form-text,
+#main .cf-search-form .hint-block {
+    color: var(--cf-ui-muted);
+    font-size: .78rem;
+    line-height: 1.5;
+    margin-top: .4rem;
+}
+
+/* Acciones */
+
+.cf-search-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .65rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--cf-ui-border);
+}
+
+#main .cf-search-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    min-width: 110px;
+    padding: .55rem 1rem;
+}
+
+.cf-search-actions .btn svg {
+    flex-shrink: 0;
+}
+
+/* Adaptación a tablets y móviles */
+
+@media (max-width: 767.98px) {
+
+    #main .cf-search-panel > .card-body {
+        padding: 1rem;
+    }
+
+    .cf-search-header {
+        gap: .65rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+
+    .cf-search-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #main .cf-search-actions .btn {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+/* ==========================================================
+   25. SISTEMA VISUAL DE PÁGINAS DE FORMULARIO
+   Creación y edición de entidades.
+   Reutilizable en todos los módulos.
+   ========================================================== */
+
+.cf-form-page {
+    width: 100%;
+    min-width: 0;
+}
+
+/* Cabecera de página */
+
+.cf-form-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.cf-form-page-heading {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+}
+
+/* Icono principal */
+
+.cf-form-page-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    color: var(--cf-ui-brand);
+    background-color: rgba(31, 111, 92, .12);
+}
+
+/* Título y descripción */
+
+#main .cf-form-page-title {
+    margin: 0 0 .25rem;
+    color: var(--cf-ui-text);
+    font-size: clamp(1.45rem, 2vw, 1.85rem);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+}
+
+.cf-form-page-description {
+    margin: 0;
+    color: var(--cf-ui-muted);
+    font-size: .9rem;
+    line-height: 1.5;
+}
+
+/* Acciones de cabecera */
+
+.cf-form-page-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .65rem;
+}
+
+.cf-form-page-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+}
+
+.cf-form-page-actions .btn svg {
+    flex-shrink: 0;
+}
+
+/* Contenedor del formulario */
+
+#main .cf-form-page-card {
+    background-color: var(--cf-ui-surface);
+    border: 1px solid var(--cf-ui-border);
+    border-radius: var(--cf-ui-radius);
+    box-shadow: var(--cf-ui-shadow);
+}
+
+#main .cf-form-page-card > .card-body {
+    padding: 1.5rem;
+}
+
+/* Modo oscuro */
+
+[data-bs-theme="dark"] .cf-form-page-icon {
+    background-color: rgba(117, 214, 165, .12);
+    color: #75d6a5;
+}
+
+/* Adaptación responsive */
+
+@media (max-width: 767.98px) {
+
+    .cf-form-page-header {
+        align-items: flex-start;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .cf-form-page-heading {
+        gap: .75rem;
+    }
+
+    .cf-form-page-icon {
+        width: 46px;
+        height: 46px;
+    }
+
+    #main .cf-form-page-card > .card-body {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+
+    .cf-form-page-heading {
+        align-items: flex-start;
+    }
+
+    .cf-form-page-actions {
+        width: 100%;
+    }
+
+    .cf-form-page-actions .btn {
+        width: 100%;
+    }
+
+    .cf-form-page-description {
+        font-size: .85rem;
+    }
+}
+/* C1 - Unificación visual: listado de cuentas. Solo presentación. */
+#main .cf-cuentas-page .cf-cuenta-metrica,
+#main .cf-cuentas-listado {
+    background: var(--cf-ui-surface);
+    border: 1px solid var(--cf-ui-border);
+    border-radius: var(--cf-ui-radius);
+    box-shadow: var(--cf-ui-shadow);
+}
+#main .cf-cuentas-page .cf-cuenta-metrica .card-body { padding: 1.25rem; }
+#main .cf-cuentas-page .cf-cuenta-saldo { background: #064e3b; border-color: #064e3b; color: #fff; }
+#main .cf-cuenta-saldo .text-body-secondary { color: #dcece5 !important; }
+#main .cf-cuenta-saldo .importe-ingreso { color: #fff; }
+#main .cf-cuenta-saldo .importe-gasto { color: #ffb4ad; }
+#main .cf-cuentas-listado { padding: 1.25rem; }
+.cf-cuentas-listado-header { padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--cf-ui-border); }
+#main .cf-cuentas-tabla { margin-bottom: .75rem; }
+#main .cf-cuentas-tabla th { background: var(--cf-ui-bg); color: var(--cf-ui-text); white-space: nowrap; font-size: .85rem; }
+#main .cf-cuentas-tabla td, #main .cf-cuentas-tabla th { padding: .8rem .65rem; border-color: var(--cf-ui-border); }
+#main .cf-cuentas-tabla a:not(.btn) { color: var(--cf-ui-brand); }
+#main .cf-cuenta-acciones .btn { margin: .15rem 0; }
+[data-bs-theme="dark"] #main .cf-cuentas-tabla a:not(.btn) { color: #75d6a5; }
+@media (max-width: 767.98px) {
+    #main .cf-cuentas-listado { padding: .85rem; }
+    #main .cf-cuentas-page .cf-cuenta-metrica .card-body { padding: 1rem; }
+}
+
+/* Detalle de cuenta: estilos exclusivamente visuales */
+.cf-cuenta-detalle .cf-cuenta-kpi,
+.cf-cuenta-detalle .cf-cuenta-bloque {
+    background: var(--cf-ui-surface, var(--bs-body-bg));
+    border: 1px solid var(--cf-ui-border, var(--bs-border-color));
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.035);
+}
+.cf-cuenta-detalle .cf-cuenta-kpi .card-body { padding: 1.25rem; }
+.cf-cuenta-detalle .cf-cuenta-kpi-principal { background: #064e3b; color: #fff; }
+.cf-cuenta-detalle .cf-cuenta-kpi-principal .text-body-secondary { color: #dcece5 !important; }
+.cf-cuenta-detalle .cf-cuenta-kpi-principal .importe-ingreso { color: #fff !important; }
+.cf-cuenta-detalle .cf-cuenta-kpi-principal .importe-gasto { color: #ffb4ad !important; }
+.cf-cuenta-detalle .cf-cuenta-bloque > .card-body { padding: 1.25rem; }
+.cf-cuenta-detalle .cf-cuenta-ficha th { width: 42%; font-weight: 600; }
+.cf-cuenta-detalle .cf-cuenta-ficha th,
+.cf-cuenta-detalle .cf-cuenta-ficha td { padding: .8rem .65rem; background: transparent; overflow-wrap: anywhere; }
+.cf-cuenta-detalle .cf-cuenta-historial thead th { background: var(--cf-ui-bg, var(--bs-tertiary-bg)); white-space: nowrap; }
+.cf-cuenta-detalle .cf-cuenta-historial th,
+.cf-cuenta-detalle .cf-cuenta-historial td { padding: .85rem .65rem; }
+.cf-cuenta-detalle a:not(.btn) { color: var(--cf-ui-brand, #1f6f5c); }
+[data-bs-theme="dark"] .cf-cuenta-detalle a:not(.btn) { color: #75d6a5; }
+@media (max-width: 575.98px) {
+    .cf-cuenta-detalle .cf-cuenta-bloque > .card-body { padding: 1rem; }
+    .cf-cuenta-detalle .cf-cuenta-ficha th { width: 40%; }
+}
+/* ==========================================================
+   26. SISTEMA VISUAL DE CONFIRMACIONES
+   C1 - Unificación visual.
+   Modal corporativo reutilizable.
+   Sin cambios en las operaciones originales de Yii2.
+   ========================================================== */
+
+/* Contenedor del modal */
+
+.cf-confirm-modal {
+    --bs-modal-width: 460px;
+    --bs-modal-bg: var(--cf-ui-surface);
+    --bs-modal-color: var(--cf-ui-text);
+    --bs-modal-border-color: var(--cf-ui-border);
+    --bs-modal-border-radius: 14px;
+    --bs-modal-inner-border-radius: 13px;
+    --bs-modal-footer-border-color: var(--cf-ui-border);
+}
+
+.cf-confirm-modal .modal-content {
+    background-color: var(--cf-ui-surface);
+    color: var(--cf-ui-text);
+    border: 1px solid var(--cf-ui-border);
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .18);
+}
+
+/* Cabecera */
+
+.cf-confirm-modal .modal-header {
+    align-items: flex-start;
+    padding: 1.5rem 1.5rem 0;
+}
+
+/* Icono de advertencia */
+
+.cf-confirm-modal .cf-confirm-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background-color: rgba(180, 35, 24, .10);
+    color: var(--cf-ui-expense);
+}
+
+/* Botón de cierre */
+.cf-confirm-modal .btn-close {
+    margin: 0 0 0 auto;
+    padding: .5rem;
+    border-radius: 6px;
+}
+
+.cf-confirm-modal .btn-close:focus-visible {
+    outline: 2px solid var(--cf-ui-income);
+    outline-offset: 3px;
+}
+
+/* Contenido */
+
+.cf-confirm-modal .modal-body {
+    padding: 1.15rem 1.5rem 1.5rem;
+}
+
+.cf-confirm-modal .cf-confirm-title {
+    margin: 0 0 .75rem;
+    color: var(--cf-ui-text);
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+}
+
+.cf-confirm-modal .cf-confirm-message {
+    margin: 0;
+    color: var(--cf-ui-muted);
+    font-size: .95rem;
+    line-height: 1.7;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Acciones inferiores */
+
+.cf-confirm-modal .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .75rem;
+    padding: 1.15rem 1.5rem;
+    border-top: 1px solid var(--cf-ui-border);
+}
+
+.cf-confirm-modal .modal-footer > * {
+    margin: 0;
+}
+
+.cf-confirm-modal .modal-footer .btn {
+    min-height: 42px;
+    padding: .65rem 1.15rem;
+    border-radius: 7px;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+/* Acción secundaria: cancelar */
+
+.cf-confirm-modal .cf-confirm-cancel {
+    --bs-btn-color: var(--cf-ui-muted);
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: var(--cf-ui-border);
+
+    --bs-btn-hover-color: var(--cf-ui-text);
+    --bs-btn-hover-bg: var(--cf-ui-hover);
+    --bs-btn-hover-border-color: var(--cf-ui-border);
+
+    --bs-btn-active-color: var(--cf-ui-text);
+    --bs-btn-active-bg: var(--cf-ui-hover);
+    --bs-btn-active-border-color: var(--cf-ui-border);
+
+    --bs-btn-focus-shadow-rgb: 31, 111, 92;
+
+    min-width: 100px;
+}
+
+/* Acción principal: confirmación delicada */
+
+.cf-confirm-modal .cf-confirm-accept {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #b42318;
+    --bs-btn-border-color: #b42318;
+
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #912018;
+    --bs-btn-hover-border-color: #912018;
+
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #7a1b14;
+    --bs-btn-active-border-color: #7a1b14;
+
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: #b42318;
+    --bs-btn-disabled-border-color: #b42318;
+
+    --bs-btn-focus-shadow-rgb: 180, 35, 24;
+
+    min-width: 145px;
+}
+
+/* Accesibilidad mediante teclado */
+
+.cf-confirm-modal .cf-confirm-cancel:focus-visible {
+    outline: 2px solid var(--cf-ui-income);
+    outline-offset: 3px;
+}
+
+.cf-confirm-modal .cf-confirm-accept:focus-visible {
+    outline: 2px solid var(--cf-ui-expense);
+    outline-offset: 3px;
+}
+
+/* ==========================================================
+   MODO OSCURO
+   ========================================================== */
+
+[data-bs-theme="dark"] .cf-confirm-modal .modal-content {
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+}
+
+[data-bs-theme="dark"] .cf-confirm-modal .cf-confirm-icon {
+    background-color: rgba(255, 154, 148, .12);
+    color: var(--cf-ui-expense);
+}
+
+/* ==========================================================
+   ADAPTACIÓN A DISPOSITIVOS MÓVILES
+   ========================================================== */
+
+@media (max-width: 575.98px) {
+
+    .cf-confirm-modal .modal-dialog {
+        margin: 1rem;
+    }
+
+    .cf-confirm-modal .modal-header {
+        padding: 1.25rem 1.25rem 0;
+    }
+
+    .cf-confirm-modal .modal-body {
+        padding: 1rem 1.25rem 1.25rem;
+    }
+
+    .cf-confirm-modal .cf-confirm-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 10px;
+    }
+
+    .cf-confirm-modal .cf-confirm-title {
+        font-size: 1.2rem;
+    }
+
+    .cf-confirm-modal .cf-confirm-message {
+        font-size: .9rem;
+    }
+
+    .cf-confirm-modal .modal-footer {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: .65rem;
+        padding: 1rem 1.25rem;
+    }
+
+    .cf-confirm-modal .modal-footer .btn {
+        width: 100%;
+        min-width: 0;
+        white-space: normal;
+    }
+}
+/* 27. Simulador: estructura visual base */
+.cf-sim { --sim-soft: var(--cf-ui-bg); --sim-accent: var(--cf-ui-income); min-width: 0; color: var(--cf-ui-text); }
+.cf-sim .cf-sim-heading, .cf-sim .cf-sim-section-head { display:flex; align-items:center; gap:.85rem; }
+.cf-sim .cf-sim-heading h1 { font-size:clamp(1.45rem,2vw,1.85rem); }
+.cf-sim .cf-sim-muted, .cf-sim .cf-sim-section-head p { color:var(--cf-ui-muted); }
+.cf-sim .cf-sim-layout { display:grid; align-items:start; }
+.cf-sim .cf-sim-results { display:grid; min-width:0; }
+.cf-sim .cf-sim-card { min-width:0; background:var(--cf-ui-surface); border:1px solid var(--cf-ui-border); border-radius:var(--cf-ui-radius); box-shadow:var(--cf-ui-shadow); }
+.cf-sim .cf-sim-icon { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; flex-shrink:0; border-radius:8px; background:var(--cf-ui-avatar-bg); color:var(--sim-accent); }
+.cf-sim .cf-sim-icon-lg { width:48px; height:48px; }
+.cf-sim .cf-sim-section-head { border-bottom:1px solid var(--cf-ui-border); }
+.cf-sim .cf-sim-section-head h2, .cf-sim .cf-sim-empty h2 { font-size:1.05rem; font-weight:650; margin:0 0 .25rem; }
+.cf-sim .cf-sim-section-head p { font-size:.82rem; margin:0; }
+.cf-sim .cf-sim-category { display:flex; align-items:flex-start; gap:.65rem; border-bottom:1px solid var(--cf-ui-border); }
+.cf-sim .cf-sim-category > div { flex:1; min-width:0; margin-bottom:0; }
+.cf-sim .cf-sim-field-line { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,110px); align-items:center; gap:.5rem; }
+.cf-sim .cf-sim-field-line label { margin:0; }
+.cf-sim label { font-size:.875rem; font-weight:600; }
+.cf-sim .cf-sim-band { font-size:.85rem; font-weight:650; background:var(--sim-soft); border-radius:6px; }
+.cf-sim .cf-sim-live { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem; background:var(--sim-soft); border-radius:6px; font-size:.85rem; }
+.cf-sim .cf-sim-live span { display:inline-flex; align-items:center; gap:.3rem; }
+.cf-sim .cf-sim-live svg { width:18px; height:18px; }
+.cf-sim .cf-sim-actions { display:flex; flex-wrap:wrap; gap:.65rem; }
+.cf-sim .cf-sim-actions .btn { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; }
+.cf-sim .cf-sim-actions svg { width:18px; height:18px; }
+.cf-sim .cf-sim-empty { text-align:center; }
+.cf-sim .cf-sim-empty .cf-sim-icon { margin-bottom:.75rem; }
+.cf-sim .cf-sim-empty p { margin:0; font-size:.9rem; }
+.cf-sim .help-block { color:var(--cf-ui-expense); font-size:.8rem; }
+.cf-sim .hint-block { color:var(--cf-ui-muted); font-size:.8rem; }
+
+.cf-sim .cf-sim-rule-strip { display:grid; grid-template-columns:5fr 3fr 2fr; overflow:hidden; border-radius:8px; margin:1rem 0; }
+.cf-sim .cf-sim-rule-strip span { text-align:center; padding:.7rem .2rem; background:#064e3b; color:#fff; font-weight:700; }
+.cf-sim .cf-sim-rule-strip span:nth-child(2) { background:#327d66; }
+.cf-sim .cf-sim-rule-strip span:nth-child(3) { background:#b9dfc5; color:#173d2b; }
+.cf-sim .cf-sim-rule-legend { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; }
+.cf-sim .cf-sim-rule-legend div { display:grid; gap:.2rem; }
+.cf-sim .cf-sim-rule-legend span { color:var(--cf-ui-muted, var(--bs-secondary-color)); font-size:.85rem; }
+.cf-sim .cf-sim-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; }
+.cf-sim .cf-sim-kpis > div { display:grid; align-content:center; gap:.35rem; padding:.85rem; border:1px solid var(--cf-ui-border, var(--bs-border-color)); border-radius:9px; background:var(--sim-soft); }
+.cf-sim .cf-sim-kpis span { font-size:.8rem; }
+.cf-sim .cf-sim-kpis strong { font-size:clamp(1rem,1.35vw,1.45rem); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.cf-sim .cf-sim-kpis .cf-sim-kpi-saving { background:#064e3b; color:#fff; border-color:#064e3b; }
+.cf-sim .cf-sim-distribution { display:grid; grid-template-columns:minmax(120px, .75fr) minmax(0,1.5fr); align-items:center; gap:1rem; }
+.cf-sim .cf-sim-donut { width:100%; max-width:190px; aspect-ratio:1; border-radius:50%; display:grid; place-items:center; margin:auto; }
+.cf-sim .cf-sim-donut > div { width:67%; aspect-ratio:1; border-radius:50%; background:var(--cf-ui-surface, var(--bs-body-bg)); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.cf-sim .cf-sim-donut strong { font-size:1.3rem; }
+.cf-sim .cf-sim-donut span { font-size:.8rem; color:var(--cf-ui-muted, var(--bs-secondary-color)); }
+.cf-sim .cf-sim-table { font-size:.85rem; }
+.cf-sim .cf-sim-table th, .cf-sim .cf-sim-table td { padding:.55rem .35rem; }
+.cf-sim .cf-sim-table tbody th { font-weight:500; }
+.cf-sim .cf-sim-table td { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cf-sim .cf-sim-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:.35rem; }
+.cf-sim .cf-sim-comparison + .cf-sim-comparison { margin-top:1rem; }
+.cf-sim .cf-sim-comparison-label { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3rem .75rem; font-size:.85rem; }
+.cf-sim .cf-sim-comparison .progress { height:10px; margin:.45rem 0; }
+.cf-sim .cf-sim-recommendation { font-size:.9rem; padding:.85rem 1rem; margin-bottom:.65rem; overflow-wrap:anywhere; }
+.cf-sim .cf-sim-next { font-size:.875rem; padding-top:.5rem; color:var(--cf-ui-muted, var(--bs-secondary-color)); }
+.cf-sim :is(a,button,input):focus-visible { outline:2px solid var(--sim-accent); outline-offset:3px; }
+
+/* Distribución compacta: sustituye el bloque anterior del simulador. */
+.cf-sim .cf-sim-heading { margin-bottom:1rem; }
+.cf-sim .cf-sim-layout { grid-template-columns:minmax(0, 4fr) minmax(0, 7fr); gap:1rem; }
+.cf-sim .cf-sim-results { gap:.8rem; }
+.cf-sim .cf-sim-card { padding:1rem; }
+.cf-sim .cf-sim-section-head { padding-bottom:.65rem; margin-bottom:.75rem; align-items:center; }
+.cf-sim .cf-sim-category { padding:.35rem 0; }
+.cf-sim .cf-sim-band { margin:.85rem 0 .35rem; padding:.55rem .7rem; }
+.cf-sim .cf-sim-live { margin:.75rem 0; padding:.65rem; }
+.cf-sim .cf-sim-empty { padding:1.75rem 1rem; }
+.cf-sim .cf-sim-kpis > div { padding:.65rem; }
+.cf-sim .cf-sim-distribution { grid-template-columns:minmax(110px,.65fr) minmax(0,1.5fr); gap:.75rem; }
+.cf-sim .cf-sim-donut { max-width:155px; }
+.cf-sim .cf-sim-table th, .cf-sim .cf-sim-table td { padding:.35rem .25rem; }
+.cf-sim .cf-sim-comparison + .cf-sim-comparison { margin-top:.65rem; }
+.cf-sim .cf-sim-recommendation { padding:.65rem .8rem; margin-bottom:.5rem; }
+.cf-sim .cf-sim-next a { color:var(--sim-accent); }
+@media (max-width: 1199px) { .cf-sim .cf-sim-distribution { grid-template-columns:minmax(0,1fr); } }
+@media (max-width: 991.98px) { .cf-sim .cf-sim-layout { grid-template-columns:minmax(0,1fr); } .cf-sim .cf-sim-distribution { grid-template-columns:minmax(110px,.65fr) minmax(0,1.5fr); } }
+@media (max-width: 575.98px) { .cf-sim .cf-sim-heading { gap:.65rem; } .cf-sim .cf-sim-kpis, .cf-sim .cf-sim-distribution, .cf-sim .cf-sim-rule-legend { grid-template-columns:minmax(0,1fr); } .cf-sim .cf-sim-actions .btn { width:100%; } .cf-sim .cf-sim-field-line { grid-template-columns:minmax(0,1fr); } }
+/* Simulador: agrupar formulario y recomendaciones. */
+.cf-sim .cf-sim-left {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.cf-sim .cf-sim-layout {
+    align-items: start;
+}
+
+
+/* Gestión de usuarios: ajustes locales sobre el sistema visual común. */
+#main .cf-usuarios-page .cf-usuario-metrica .card-body {
+    padding: 1rem;
+}
+#main .cf-usuarios-page .cf-usuario-principal {
+    background: var(--cf-ui-sidebar);
+    border-color: var(--cf-ui-sidebar);
+    color: #fff;
+}
+#main .cf-usuarios-page .cf-usuario-principal .text-body,
+#main .cf-usuarios-page .cf-usuario-principal .text-body-secondary {
+    color: #fff !important;
+}
+#main .cf-usuarios-page .cf-usuario-metrica .text-success { color: var(--cf-ui-income) !important; }
+#main .cf-usuarios-page .cf-usuario-metrica .text-warning { color: var(--cf-ui-warning) !important; }
+#main .cf-usuarios-page .cf-usuario-metrica .text-danger { color: var(--cf-ui-expense) !important; }
+#main .cf-usuarios-page .cf-search-form .mb-3 { margin-bottom: .35rem !important; }
+
+
+/* Bandeja de avisos: ampliación visual localizada. */
+.cf-avisos .cf-aviso-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    height: 100%;
+    padding: 1.15rem 1.3rem;
+    background: var(--cf-ui-surface);
+    color: var(--cf-ui-text);
+    border: 1px solid var(--cf-ui-border);
+    border-radius: var(--cf-ui-radius);
+    box-shadow: var(--cf-ui-shadow);
+}
+.cf-avisos .cf-aviso-kpi strong { font-size: 1.8rem; line-height: 1.2; }
+.cf-avisos .cf-aviso-kpi small { color: var(--cf-ui-muted); }
+.cf-avisos .cf-aviso-kpi-primary { background: var(--cf-ui-sidebar); color: #fff; }
+.cf-avisos .cf-aviso-kpi-primary small { color: #d4eee4; }
+.cf-avisos .cf-aviso-kpi-pending strong { color: var(--cf-ui-warning); }
+.cf-avisos .cf-aviso-table > .card-body { padding: 1.25rem; }
+.cf-avisos .cf-aviso-table-heading { padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--cf-ui-border); }
+.cf-avisos .cf-aviso-link { color: var(--cf-ui-brand); font-weight: 600; }
+[data-bs-theme="dark"] .cf-avisos .cf-aviso-link { color: var(--cf-ui-income); }
+.cf-avisos .cf-aviso-unread > td { --bs-table-bg: var(--cf-ui-hover); background-color: var(--cf-ui-hover); }
+.cf-avisos .cf-aviso-unread > td:first-child { box-shadow: inset 3px 0 var(--cf-ui-income); }
+.cf-avisos .cf-aviso-table td:last-child { white-space: nowrap; }
+.cf-avisos .cf-aviso-table .summary { margin-bottom: .65rem; }
+
+
+/* ==========================================================
+   DETALLE DE AVISOS, CONSULTAS E INCIDENCIAS
+   ========================================================== */
+
+.cf-aviso-detail .cf-aviso-detail-heading {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.cf-aviso-detail .cf-aviso-detail-card {
+    background: var(--cf-ui-surface);
+    border: 1px solid var(--cf-ui-border);
+    border-radius: var(--cf-ui-radius, 8px);
+    box-shadow: var(--cf-ui-shadow);
+}
+
+.cf-aviso-detail .cf-form-section-header {
+    padding-bottom: 1rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--cf-ui-border);
+}
+
+/* Contenido del mensaje */
+
+.cf-aviso-detail .cf-aviso-detail-message {
+    padding: 1.25rem;
+    background: var(--cf-ui-bg);
+    border: 1px solid var(--cf-ui-border);
+    border-radius: var(--cf-ui-radius, 8px);
+    color: var(--cf-ui-text);
+    font-size: .95rem;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+}
+
+/* Información de gestión */
+
+.cf-aviso-detail .cf-aviso-detail-table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--cf-ui-text);
+    --bs-table-border-color: var(--cf-ui-border);
+    font-size: .875rem;
+}
+
+.cf-aviso-detail .cf-aviso-detail-table tr {
+    display: block;
+    padding: .85rem 0;
+    border-bottom: 1px solid var(--cf-ui-border);
+}
+
+.cf-aviso-detail .cf-aviso-detail-table tr:first-child {
+    padding-top: 0;
+}
+
+.cf-aviso-detail .cf-aviso-detail-table tr:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.cf-aviso-detail .cf-aviso-detail-table th,
+.cf-aviso-detail .cf-aviso-detail-table td {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+}
+
+.cf-aviso-detail .cf-aviso-detail-table th {
+    font-size: .8rem;
+    font-weight: 500;
+    color: var(--cf-ui-muted);
+    margin-bottom: .35rem;
+}
+
+.cf-aviso-detail .cf-aviso-detail-table td {
+    color: var(--cf-ui-text);
+    font-weight: 500;
+}
+
+/* Estados */
+
+.cf-aviso-detail .cf-aviso-detail-accepted {
+    background: rgba(24, 115, 76, .12);
+    color: var(--cf-ui-income);
+}
+
+.cf-aviso-detail .cf-aviso-detail-pending {
+    background: rgba(183, 121, 31, .13);
+    color: var(--cf-ui-warning);
+}
+
+.cf-aviso-detail .badge {
+    padding: .45em .7em;
+    font-weight: 600;
+    white-space: normal;
+    text-align: left;
+}
+
+/* Formulario de respuesta */
+
+.cf-aviso-detail textarea.form-control {
+    resize: vertical;
+    min-height: 115px;
+    line-height: 1.6;
+}
+
+.cf-aviso-detail .cf-aviso-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--cf-ui-border);
+}
+
+/* Modo oscuro */
+
+[data-bs-theme="dark"] .cf-aviso-detail
+.cf-aviso-detail-accepted {
+    background: rgba(117, 214, 165, .12);
+}
+
+[data-bs-theme="dark"] .cf-aviso-detail
+.cf-aviso-detail-pending {
+    background: rgba(241, 198, 117, .12);
+}
+
+/* Adaptación móvil */
+
+@media (max-width: 767.98px) {
+
+    .cf-aviso-detail .cf-form-page-actions {
+        width: 100%;
+    }
+
+    .cf-aviso-detail .cf-form-page-actions .btn,
+    .cf-aviso-detail .cf-aviso-detail-actions .btn {
+        width: 100%;
+        white-space: normal;
+    }
+
+    .cf-aviso-detail .cf-aviso-detail-message {
+        padding: 1rem;
+    }
+
+}
+
+/* INFORMES: estilos exclusivos del listado */
+.cf-informes .cf-informe-kpi {
+    background: var(--cf-ui-surface);
+    border: 1px solid var(--cf-ui-border);
+    border-radius: var(--cf-ui-radius, 8px);
+    box-shadow: var(--cf-ui-shadow);
+}
+#main .cf-informes .cf-informe-kpi-main {
+    background: var(--cf-ui-sidebar, #064e3b);
+    color: #fff;
+    border-color: transparent;
+}
+.cf-informes .cf-informe-kpi-main .small { color: #d5e9e0; }
+.cf-informes .grid-view th a,
+.cf-informes .grid-view td > a:not(.btn) {
+    color: var(--cf-ui-income);
+    text-decoration: none;
+}
+.cf-informes .grid-view th a:hover,
+.cf-informes .grid-view td > a:not(.btn):hover { text-decoration: underline; }
+.cf-informes .grid-view .summary { margin-bottom: 1rem; color: var(--cf-ui-muted); }
+.cf-informes .cf-informe-empty-icon {
+    width: 84px;
+    height: 84px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--cf-ui-avatar-bg, #e2efe9);
+    color: var(--cf-ui-income);
+}
+.cf-informes .cf-informe-empty p { max-width: 430px; }
+/* INFORMES: comparativa visual del detalle */
+.cf-informe-detalle .cf-informe-bar-track {
+    height: 24px;
+    border-radius: 6px;
+    background: var(--cf-ui-hover);
+    overflow: hidden;
+}
+.cf-informe-detalle .cf-informe-bar {
+    height: 100%;
+    border-radius: 6px;
+}
+.cf-informe-detalle .cf-informe-bar-ingreso { background: var(--cf-ui-income); }
+.cf-informe-detalle .cf-informe-bar-gasto { background: var(--cf-ui-expense); }

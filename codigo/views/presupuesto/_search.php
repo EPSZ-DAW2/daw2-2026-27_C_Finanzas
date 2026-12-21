@@ -1,0 +1,62 @@
+<?php
+
+use app\models\Presupuesto;
+use yii\helpers\Html;
+use yii\widgets\ActiveForm;
+
+/** @var yii\web\View $this */
+/** @var app\models\PresupuestoSearch $model */
+/** @var array $listaCategorias */
+/** @var array $listaGruposVisibles */
+
+$etiqueta = ['class' => 'form-label small fw-semibold'];
+$campo = ['options' => ['class' => 'mb-0']];
+?>
+<div class="presupuesto-search cf-search-panel card mb-4">
+    <div class="card-body">
+
+        <div class="cf-search-header">
+            <span class="cf-form-section-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg></span>
+            <div>
+                <h2 class="cf-form-section-title">Filtros de búsqueda</h2>
+                <p class="cf-form-section-description">Encuentra tus presupuestos personales y los de tus grupos.</p>
+            </div>
+        </div>
+
+        <?php $form = ActiveForm::begin([
+            'action' => ['index'],
+            'method' => 'get',
+            'options' => ['class' => 'cf-search-form'],
+        ]); ?>
+
+        <div class="row g-3 align-items-start">
+            <div class="col-12 col-md-6 col-xl-4">
+                <?= $form->field($model, 'categoria_id', $campo)
+                    ->dropDownList($listaCategorias, ['prompt' => 'Todas', 'class' => 'form-select'])
+                    ->label('Categoría', $etiqueta) ?>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <?= $form->field($model, 'grupo_id', $campo)
+                    ->dropDownList($listaGruposVisibles, ['prompt' => 'Todos', 'class' => 'form-select'])
+                    ->label('Grupo', $etiqueta) ?>
+            </div>
+            <div class="col-6 col-md-6 col-xl-3">
+                <?= $form->field($model, 'clase_periodo_id', $campo)
+                    ->dropDownList(Presupuesto::getClasesPeriodo(), ['prompt' => 'Todos', 'class' => 'form-select'])
+                    ->label('Periodo', $etiqueta) ?>
+            </div>
+            <div class="col-6 col-md-6 col-xl-2">
+                <?= $form->field($model, 'activo', $campo)
+                    ->dropDownList([1 => 'Activos', 0 => 'Inactivos'], ['prompt' => 'Todos', 'class' => 'form-select'])
+                    ->label('Estado', $etiqueta) ?>
+            </div>
+        </div>
+
+        <div class="cf-search-actions">
+            <?= Html::a('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 9 9"/><path d="M3 5v7h7"/></svg> Limpiar', ['index'], ['class' => 'btn btn-outline-secondary']) ?>
+            <?= Html::submitButton('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg> Filtrar', ['class' => 'btn btn-finanzas']) ?>
+        </div>
+
+        <?php ActiveForm::end(); ?>
+    </div>
+</div>

@@ -1,0 +1,18 @@
+# No listar el contenido de las carpetas
+Options -Indexes
+
+# No servir nunca el repositorio git
+RedirectMatch 404 /\.git
+
+# Cabeceras de seguridad
+<IfModule mod_headers.c>
+    # Ninguna otra web puede meter la aplicacion en un iframe (clickjacking)
+    Header always set X-Frame-Options "SAMEORIGIN"
+    # El navegador no adivina tipos de archivo
+    Header always set X-Content-Type-Options "nosniff"
+    # No se envia la direccion completa a otras webs
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    # No mostrar la version de PHP
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
